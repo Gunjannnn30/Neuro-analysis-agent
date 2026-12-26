@@ -520,7 +520,7 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
             </div>
           </div>
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Cache status</div>
+            <div className="text-slate-600">Temporary memory (cache)</div>
             <div className="font-semibold text-slate-900 mt-0.5">
               {result.cache_meta.hit ? "HIT (reused)" : "MISS (fresh)"}
             </div>
