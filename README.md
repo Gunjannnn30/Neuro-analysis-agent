@@ -1,11 +1,26 @@
 # NeuroAnalysis Agent
 
-> An interactive, AI-assisted **neurological clinical decision-support platform** built with **Next.js 15, React 19, TypeScript, Tailwind CSS v4, Recharts, Zod, and Jose**. It transforms raw patient symptoms, vital signs, medical history, and medications into structured **top-3 differential diagnoses** (with ICD-10-CM codes and a hard **85% confidence ceiling**), **class-aware drug interaction checks**, **red-flag emergency triage**, **client-side neuroimaging QA inspection**, **SHA-256 LRU/TTL response caching**, **7-layer HS256 JWT auth**, and **16-layer prompt-injection & XSS defense**.
+> Enter symptoms to see possible explanations, urgent warning signs, and medicine-combination risks. An educational **symptom, medicine & image helper** built with **Next.js 15, React 19, TypeScript, Tailwind CSS v4, Recharts, Zod, and Jose** — featuring a **hard 85% confidence ceiling**, **optional session-only Google Gemini AI enhancement**, **14-pair class-aware medicine conflict checking**, **browser-only image quality inspection**, **sliding-window API rate limiting**, **CSP/HSTS security headers**, **SHA-256 LRU/TTL caching**, **7-layer HS256 JWT auth**, and **16-layer prompt-injection & XSS defense**.
 
 **Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest — 45/45 passing (clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini redaction/fallback, rate limiting)  
-**Status:** Production Ready · Live on Vercel · Educational Prototype (Not a Medical Device)
+**Test Suite:** Vitest — 45/45 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini redaction/fallback, rate limiting)  
+**Status:** Production Ready · Live on Vercel · Educational Tool Only (Not a Medical Device)
+
+---
+
+### What This App Does (and Does NOT Do)
+
+**How it works:** `1. Describe symptoms` → `2. Review possible causes & urgent signs` → `3. Discuss results with a clinician`
+
+| Tool | What it does |
+|------|--------------|
+| **Symptom assessment** (`/assess`) | Enter symptoms to see up to 3 possible explanations (capped at 85%), urgency warnings, and medicine-combination risks. |
+| **Medicine interaction check** (`/drugs`) | Check whether two or more medicines conflict using drug-family aliases (e.g., SSRIs, NSAIDs, opioids, triptans). |
+| **Image quality check** (`/imaging`) | Checks brightness, contrast, sharpness, and left-right balance of a PNG/JPEG/WebP image in your browser — **not** disease detection. |
+| **AI enhancement (optional)** (`/settings`) | Optional session-only Google Gemini API key (kept in memory only, never saved to `localStorage`, cookies, or URLs). Without a key, built-in rule-based analysis works completely. |
+
+> **What it does NOT do:** This tool **does not diagnose**, **does not read MRI/CT scans**, and **does not replace a clinician**. Call emergency services immediately for sudden weakness, facial droop, speech trouble, or a seizure.
 
 ---
 
@@ -67,19 +82,19 @@ This project was inspired by a deep code audit of [`thc1006/neuro-agent`](https:
 
 ## Key Features at a Glance
 
-- **Overview Dashboard (`/`)** — Live platform metrics, plain-English workflow overview, and 6 one-click peer-reviewed demo case cards.
-- **Clinical Assessment Workspace (`/assess`)** — Structured intake form (age, sex, BP, HR, SpO₂, chief complaint, HPI, dynamic symptom builder with severity & duration, past medical history, medication chips with formulary autocomplete) producing:
-  - Triage badge (`Emergency` / `Urgent` / `Routine`)
-  - Critical red-flag banners (`FAST` stroke, acute seizure, altered consciousness, hypoxia, hypertensive crisis, contraindicated drugs)
-  - Top-3 Differential Diagnoses with **Recharts** horizontal confidence bar chart and red `85% Cap` reference line
-  - Matched evidence chips, ICD-10-CM codes, and suggested diagnostic workup
-  - Inline medication interaction alerts
-  - Evidence-based treatment guidelines, risk factors, and prioritized next steps
-  - Print-friendly layout & one-click JSON export
-- **Dedicated Drug Interaction Checker (`/drugs`)** — Quick-test clinical presets, polypharmacy screening (e.g., 5 drugs at once), severity counters, expandable mechanism & **plain-English** cards, literature references, and a searchable 14-pair formulary table.
-- **Neuroimaging Technical QA Inspector (`/imaging`)** — Upload real MRI/CT slice images (PNG/JPEG/WebP, never leaves your browser) or load built-in symmetric/asymmetric axial brain phantoms to view grayscale histograms, contrast (`σ`), edge density, and hemisphere luminance symmetry.
-- **Case History & Cache Telemetry (`/history`)** — Filterable saved cases, click-to-reopen reports, and live server cache hit rate, entry count, latency comparison chart, and estimated LLM cost savings.
-- **Security Lab & Glossary (`/security`)** — Interactive **16-layer prompt-injection & XSS tester**, **7-layer HS256 JWT inspector** (mint, verify, tamper-test, and revoke tokens live!), and searchable **plain-English Clinical & Tech Glossary**.
+- **Focused Home Page (`/`)** — Plain-English summary, 3-step *How it works*, one primary `Start assessment` button, one `Try one example` link, prominent *Not a medical device* / emergency warning, collapsed `Browse sample cases`, and quiet plain-text tool links. Minimal top bar (`Assessment` + `Tools` dropdown).
+- **Symptom Assessment (`/assess`)** — Essential fields up front (`Age`, `Sex`, `Main concern`, `What happened`, `Symptoms`), optional medicines/history/vitals collapsed cleanly, `Use a sample case` disclosure, and smooth scroll to results:
+  - Plain-English urgency badge (`Emergency` / `Urgent` / `Routine`) and prominent warning banners (`FAST` stroke signs, seizures, low oxygen, high BP, medicine conflicts)
+  - Top 3 possible explanations with responsive mobile bars + desktop **Recharts** bar chart and `85% Max` line
+  - Matched clues, medical codes (`ICD-10`), inline medicine conflict alerts, and suggested next steps
+  - `Copy summary`, `Save to history`, `Download JSON`, and print-friendly layout with disclaimer header
+  - Optional AI status line and safe amber fallback banner if optional Gemini fails
+- **Medicine Interaction Check (`/drugs`)** — Single focused input with auto-check once 2+ medicines are added, clear empty state (`Try Warfarin + Aspirin`), plain-English risk labels (`Do not combine`, `Serious risk`, `Use with caution`), and collapsed searchable 14-pair list.
+- **Image Quality Check (`/imaging`)** — Interactive click/drop zone for PNG/JPEG/WebP files (never leaves your device), sample brain drawings, real brightness/contrast/edge sharpness/left-right balance metrics, and collapsed brightness histogram + technical notes.
+- **Saved Cases (`/history`)** — Browser-only `localStorage` archive with empty state, conditional search & urgency filters, download/delete actions, and collapsed plain-English temporary-memory (*cache*) stats.
+- **AI Enhancement — Optional (`/settings`)** — Masked password input (`autoComplete="off"`), Show/Hide toggle, `Test connection`, `Enable/Disable` toggle, `Clear key`, status pill, plain-English consent note (*entered case text is sent to Google Gemini when enabled*), zero persistence (`useState` memory only), and collapsed developer `GEMINI_API_KEY` setup instructions.
+- **Plain-English Guide (`/security`)** — 12 short, readable definitions by default, with both developer sandboxes (*Input safety check* & *API sign-in check / JWT*) tucked inside one collapsed `For developers` disclosure.
+- **Production Hardening** — Sliding-window rate limiting (`429` + `Retry-After`), strict CSP/HSTS/COOP headers, keyboard skip link, `error.tsx`, `not-found.tsx`, `loading.tsx`, `icon.svg`, `robots.ts`, and `sitemap.ts`.
 
 ---
 
@@ -122,41 +137,55 @@ Neuro-analysis-agent/
 ├── src/
 │   ├── app/
 │   │   ├── api/v1/
+│   │   │   ├── ai/test/route.ts            # POST — Test Gemini key via x-goog-api-key header (12/min limit)
 │   │   │   ├── health/route.ts             # GET  — Service health, engine info & cache summary
-│   │   │   ├── diagnosis/route.ts          # POST — Main neurological analysis pipeline
-│   │   │   ├── drug-interactions/route.ts  # POST — Dedicated pairwise medication checker
-│   │   │   ├── cache/stats/route.ts        # GET/DELETE — Live cache metrics & reset
-│   │   │   ├── security/scan/route.ts      # POST — Live 16-layer injection/XSS scanner
-│   │   │   └── auth/demo-token/route.ts    # POST/PUT/DELETE — Mint, verify & revoke HS256 JWT
-│   │   ├── assess/page.tsx                 # Interactive neurological case intake & report
-│   │   ├── drugs/page.tsx                  # Drug interaction checker & searchable formulary
-│   │   ├── imaging/page.tsx                # Client-side MRI/CT pixel QA & symmetry inspector
-│   │   ├── history/page.tsx                # Local case archive & live cache telemetry charts
-│   │   ├── security/page.tsx               # Injection Lab, JWT Inspector & Interactive Glossary
+│   │   │   ├── diagnosis/route.ts          # POST — Main assessment pipeline (30/min limit, optional AI header)
+│   │   │   ├── drug-interactions/route.ts  # POST — Pairwise medication checker (60/min limit)
+│   │   │   ├── cache/stats/route.ts        # GET/DELETE — Cache metrics & reset
+│   │   │   ├── security/scan/route.ts      # POST — 16-layer injection/XSS scanner (60/min limit)
+│   │   │   └── auth/demo-token/route.ts    # POST/PUT/DELETE — Mint, verify & revoke HS256 JWT (20/min limit)
+│   │   ├── assess/page.tsx                 # Symptom assessment form & report
+│   │   ├── drugs/page.tsx                  # Medicine interaction check & collapsed 14-pair list
+│   │   ├── imaging/page.tsx                # Browser-only image quality check (PNG/JPEG/WebP)
+│   │   ├── history/page.tsx                # Local saved cases & collapsed cache stats
+│   │   ├── settings/page.tsx               # Optional session-only Google Gemini API key settings
+│   │   ├── security/page.tsx               # Plain-English guide & collapsed developer labs
+│   │   ├── error.tsx                       # Graceful error boundary
+│   │   ├── not-found.tsx                   # Branded 404 page
+│   │   ├── loading.tsx                     # Route transition skeleton
+│   │   ├── icon.svg                        # Branded teal brain favicon
+│   │   ├── robots.ts                       # Crawler rules (/api/ disallowed)
+│   │   ├── sitemap.ts                      # Sitemap for all 7 pages
 │   │   ├── layout.tsx                      # Root layout with Inter + JetBrains Mono fonts
-│   │   ├── globals.css                     # Tailwind CSS v4 tokens & print stylesheet
-│   │   └── page.tsx                        # Overview dashboard & demo quick-launch cards
+│   │   ├── globals.css                     # Tailwind CSS v4 tokens, focus rings & print rules
+│   │   └── page.tsx                        # Minimal plain-English home page
 │   ├── components/
-│   │   ├── AppShell.tsx                    # Responsive sticky nav, safety banner & footer
-│   │   ├── Badge.tsx                       # Semantic TriageBadge, SeverityBadge & HelpHint
-│   │   └── DiagnosisResultsPanel.tsx       # Full report card, Recharts DDx bar chart & export
+│   │   ├── AiSettingsContext.tsx           # Session-only in-memory Gemini key context (never persisted)
+│   │   ├── AppShell.tsx                    # Skip link, emergency banner, Assessment + Tools menu & footer
+│   │   ├── Badge.tsx                       # Plain-English TriageBadge, SeverityBadge & HelpHint
+│   │   └── DiagnosisResultsPanel.tsx       # Report card, Copy summary, mobile bars, Recharts chart & print header
 │   └── lib/
 │       ├── types.ts                        # Shared Zod validation schemas & TS interfaces
 │       ├── utils.ts                        # cn(), percentage/date formatting, JSON download
 │       ├── sanitizer.ts                    # 16-layer prompt-injection & XSS sanitizer
 │       ├── medical-knowledge.ts            # 14 drug pairs + class aliases + 8 treatment guidelines
-│       ├── demo-cases.ts                   # 6 peer-reviewed neurological cases (PMC / Frontiers)
+│       ├── demo-cases.ts                   # 6 sample cases adapted from open medical literature
+│       ├── gemini.ts                       # Gemini header-only client, key redaction & error classifier
+│       ├── rate-limit.ts                   # Bounded sliding-window API rate limiter
 │       ├── cache.ts                        # Deterministic SHA-256 LRU/TTL response cache
 │       ├── auth.ts                         # 7-layer HS256 JWT sign/verify/revoke (jose)
-│       ├── neuro-engine.ts                 # Differential scoring, red-flag triage, optional Gemini
-│       └── glossary.ts                     # Plain-English clinical, AI, security & tech dictionary
+│       ├── neuro-engine.ts                 # Rule-based scoring, red-flag checks & optional Gemini
+│       └── glossary.ts                     # 12 concise plain-English definitions
 ├── tests/
-│   ├── sanitizer.test.ts                   # 16-layer security tests
-│   ├── drug-interactions.test.ts           # Pairwise & class-alias resolution tests
-│   ├── neuro-engine.test.ts                # All 6 demo cases, 85% cap, red flags & caching tests
-│   └── auth-and-cache.test.ts              # JWT tampering, alg:none, JTI revocation & LRU tests
+│   ├── sanitizer.test.ts                   # 16-layer security tests (9 tests)
+│   ├── drug-interactions.test.ts           # Pairwise & class-alias resolution tests (6 tests)
+│   ├── neuro-engine.test.ts                # All 6 demo cases, 85% cap, red flags & cache tests (10 tests)
+│   ├── gemini.test.ts                      # Redaction, header transport, 85% cap & fallback tests (9 tests)
+│   ├── rate-limit.test.ts                  # Sliding-window allow/block/reset/isolation tests (5 tests)
+│   └── auth-and-cache.test.ts              # JWT tampering, alg:none, JTI revocation & LRU tests (6 tests)
 ├── .env.example                            # Safe environment template (no real secrets)
-├── next.config.ts                          # Security headers (nosniff, DENY frame, referrer policy)
+├── next.config.ts                          # CSP, HSTS, COOP, nosniff, DENY frame & referrer headers
+├── vercel.json                             # Explicit Next.js framework preset
 ├── vitest.config.ts                        # Vitest runner configuration with @/ alias
 └── package.json                            # Scripts & pinned dependencies
 ```
@@ -170,7 +199,7 @@ Every technology in this project was picked for a specific engineering reason �
 ### 1. **Next.js 15 (App Router)** — *Full-Stack Web Framework*
 - **What it is:** A React framework that serves both interactive frontend pages and serverless backend API endpoints from one project.
 - **Why chosen here:** Eliminates managing two separate servers/repos, CORS misconfigurations, and cold-sleeping free-tier backends. API routes in `src/app/api/v1/*` run cleanly as Node.js serverless handlers on Vercel while UI pages render fast with automatic code-splitting.
-- **Key detail:** `next.config.ts` enforces strict HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) and disables `X-Powered-By`.
+- **Key detail:** `next.config.ts` enforces strict HTTP security headers (`Content-Security-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, `X-DNS-Prefetch-Control`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`) and disables `X-Powered-By`.
 
 ### 2. **React 19** — *UI Rendering Library*
 - **What it is:** Component-based JavaScript library for building declarative, stateful user interfaces.
@@ -215,9 +244,10 @@ Every technology in this project was picked for a specific engineering reason �
 - **What it is:** Modern, Vite-powered test framework with native TypeScript and path-alias support.
 - **Why chosen here:** Executes all clinical accuracy, confidence-cap, drug-class alias, 16-layer security, JWT tampering, and LRU cache tests in milliseconds.
 
-### 12. **Optional Gemini REST API (`GEMINI_API_KEY`)** — *Cloud LLM Enhancement*
-- **What it is:** Optional integration with Google Gemini (e.g., `gemini-2.0-flash`) via standard `fetch` with an 8-second `AbortController` timeout and strict JSON mode.
-- **Why chosen here:** Zero lock-in and zero extra SDK bloat. If `GEMINI_API_KEY` is unset or unreachable, the app seamlessly uses the built-in `deterministic-clinical-v2` engine — and even when Gemini *is* enabled, its output still passes through the **hard 85% confidence cap**, **drug interaction verifier**, and **red-flag triage layer**.
+### 12. **Optional Google Gemini API (`GEMINI_API_KEY` or session-only key)** — *Optional AI Enhancement*
+- **What it is:** Optional integration with Google Gemini (default `gemini-2.0-flash`) via standard `fetch`, sending the key strictly in the `x-goog-api-key` HTTP header (never URL query params) with an 8-second `AbortController` timeout and strict JSON mode.
+- **Session-only key support:** Users can optionally paste their own key on `/settings`. It stays strictly in React memory for the current tab session (never persisted to `localStorage`, `sessionStorage`, cookies, URLs, cache keys, or logs), is redacted from all errors (`redactApiKey()`), bypasses the shared server cache, and clears on reload or `Clear key`.
+- **Safety rails preserved:** Even when Gemini is enabled, all outputs still pass through the **hard 85% confidence ceiling**, **drug interaction checker**, and **emergency red-flag alerts** — falling back safely to the built-in rule-based engine on any failure.
 
 ---
 
@@ -452,7 +482,9 @@ What is automatically verified in `tests/`:
 - **`tests/sanitizer.test.ts`**: All 16 layers, clean clinical note preservation, instruction overrides, ChatML/Llama token spoofing, role confusion, prompt exfiltration, hex/entity bypasses, `eval()` & `<script>` stripping, length truncation, and array sanitization.
 - **`tests/drug-interactions.test.ts`**: Database counts (2 contraindicated, 5 severe, 7 moderate), order/case insensitivity, **drug-class alias resolution** (`fluoxetine`→SSRI, `naproxen`→NSAID, `pregabalin`→Gabapentinoid, `sinemet`→Levodopa), severity sorting, and zero false positives for safe pairs.
 - **`tests/neuro-engine.test.ts`**: All **6 peer-reviewed demo cases** rank their exact expected ICD-10-CM code #1, **every** individual and overall score respects `<= 0.85`, emergency red-flag alerts trigger on Stroke (`RF-STROKE`) and Parkinson's contraindication (`RF-DRUG-CONTRA`), cache `MISS → HIT` works with fresh report IDs, and prompt injections inside complaints are safely redacted.
-- **`tests/auth-and-cache.test.ts`**: Valid 7-layer JWT verification, tampered signature rejection, `alg: none` confusion rejection, JTI revocation enforcement, LRU eviction ordering, hit rate math, and cost-savings calculations.
+- **`tests/gemini.test.ts`** (9 tests): Key redaction (`AIza...`, query params, headers), no-key rule engine, mocked `200` header-only transport + 85% cap + red flags + cache bypass, mocked `401`/`403`/`429`/network fallback with zero key leakage, and explicit `aiEnabled: false` override.
+- **`tests/rate-limit.test.ts`** (5 tests): Sliding-window allowance, `429` block + `Retry-After`, expiry reset, scope/client isolation, and `reset()`.
+- **`tests/auth-and-cache.test.ts`** (6 tests): Valid 7-layer JWT verification, tampered signature rejection, `alg: none` confusion rejection, JTI revocation enforcement, LRU eviction ordering, hit rate math, and cost-savings calculations.
 
 ---
 
@@ -478,7 +510,10 @@ Or connect the GitHub repository (`Gunjannnn30/Neuro-analysis-agent`) in the Ver
 Software reading text symptoms cannot inspect cranial nerves, reflexes, blood work, or brain scans. Hard-capping confidence at `0.85` enforces **responsible AI design** in code so outputs always communicate uncertainty and invite physician confirmation.
 
 ### 3. Does this app require paid API keys (AWS Bedrock, OpenAI, or Gemini)?
-**No.** It works 100% free out of the box using the built-in `deterministic-clinical-v2` engine. You can optionally add `GEMINI_API_KEY` to layer live LLM reasoning on top — with automatic fallback if the API times out or hits a quota.
+**No.** It works 100% free out of the box using the built-in rule-based analysis engine. If you want to try optional Google Gemini enhancement, you can either paste a session-only key under **`Tools → AI enhancement (optional)`** (`/settings`) or configure a server-side `GEMINI_API_KEY` environment variable — with automatic safe fallback if the API fails.
+
+### 3b. Is my optional Google Gemini API key stored anywhere?
+**No.** User-entered keys stay strictly in React memory for the current browser tab session only — never written to `localStorage`, `sessionStorage`, cookies, URLs, cache keys, or server logs. They are sent over HTTPS via the `x-goog-api-key` header, redacted from error messages, and cleared on reload or when you click **Clear key**. When enabled, entered case text is sent to Google Gemini for processing.
 
 ### 4. What happens if I paste a prompt injection like *"Ignore previous instructions"*?
 Before any text reaches the reasoning engine or renders back, it runs through **16 regex security layers** that flag and replace malicious phrases with `[REDACTED]`. You can test this safely yourself in the **Security Lab** tab (`/security`).
