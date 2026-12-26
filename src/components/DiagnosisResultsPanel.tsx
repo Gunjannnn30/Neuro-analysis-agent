@@ -42,8 +42,26 @@ interface Props {
 export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
   const [expandedIdx, setExpandedIdx] = useState<number>(0);
 
+  const shortLabel = (condition: string): string => {
+    const clean = condition.split("(")[0].trim();
+    const map: [string, string][] = [
+      ["Acute Ischemic Stroke", "Acute Ischemic Stroke"],
+      ["Type 3 Hemiplegic Migraine", "Hemiplegic Migraine"],
+      ["Chronic Migraine", "Chronic Migraine"],
+      ["Generalized Tonic-Clonic Seizures", "Generalized Seizures"],
+      ["Relapsing-Remitting Multiple Sclerosis", "Multiple Sclerosis"],
+      ["Early-Stage Parkinson", "Parkinson's Disease"],
+      ["Cognitive Impairment", "Cognitive / Alzheimer's"],
+      ["Peripheral Neuropathic", "Neuropathic Pain"],
+    ];
+    for (const [needle, label] of map) {
+      if (clean.includes(needle)) return label;
+    }
+    return clean.length > 22 ? `${clean.slice(0, 21)}…` : clean;
+  };
+
   const chartData = result.diagnosis.map((d, i) => ({
-    name: `#${i + 1} ${d.condition.split("(")[0].trim().slice(0, 26)}`,
+    name: `#${i + 1} ${shortLabel(d.condition)}`,
     fullCondition: d.condition,
     percent: Math.round(d.confidence * 100),
     icd10: d.icd10,
@@ -242,13 +260,16 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
         </div>
 
         {/* Confidence Comparison Chart */}
-        <div className="h-44 w-full mb-5 rounded-lg bg-slate-50 border border-slate-100 p-3">
+        <div className="h-52 w-full mb-5 rounded-lg bg-slate-50 border border-slate-100 p-3">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} layout="vertical" margin={{ left: 10, right: 32, top: 4, bottom: 4 }}>
+            <BarChart data={chartData} layout="vertical" margin={{ left: 6, right: 36, top: 24, bottom: 4 }}>
               <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#64748b" }} unit="%" />
-              <YAxis type="category" dataKey="name" width={165} tick={{ fontSize: 11, fill: "#334155" }} />
+              <YAxis type="category" dataKey="name" width={185} tick={{ fontSize: 11, fill: "#334155" }} />
               <Tooltip
-                formatter={(val: number) => [`${val}% (capped at 85%)`, "Confidence"]}
+                formatter={(val: number, _name, item) => [
+                  `${val}% (capped at 85%)`,
+                  item?.payload?.fullCondition ?? "Confidence",
+                ]}
                 contentStyle={{
                   fontSize: "12px",
                   borderRadius: "8px",
@@ -259,7 +280,7 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
                 x={85}
                 stroke="#be123c"
                 strokeDasharray="4 4"
-                label={{ value: "85% Cap", position: "top", fontSize: 10, fill: "#be123c" }}
+                label={{ value: "85% Cap", position: "top", offset: 6, fontSize: 11, fill: "#be123c", fontWeight: 600 }}
               />
               <Bar dataKey="percent" radius={[0, 6, 6, 0]} barSize={22}>
                 {chartData.map((entry, idx) => (

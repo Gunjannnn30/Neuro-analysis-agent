@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
               return (
@@ -83,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <button
             type="button"
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileOpen((prev) => !prev)}
           >
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile menu drawer */}
         {mobileOpen && (
           <nav
-            className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
+            className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
             aria-label="Mobile navigation"
           >
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
