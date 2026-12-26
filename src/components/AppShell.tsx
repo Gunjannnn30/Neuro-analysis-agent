@@ -1,22 +1,24 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ChevronDown, Menu, Pill, ScanLine, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { AiSettingsProvider } from "./AiSettingsContext";
 
 const PRIMARY = [
-  { href: "/assess", label: "Assessment", icon: Activity },
-  { href: "/drugs", label: "Medicines", icon: Pill },
-  { href: "/imaging", label: "Image check", icon: ScanLine },
+  { href: "/assess", label: "Assessment" },
+  { href: "/drugs", label: "Medicines" },
+  { href: "/imaging", label: "Image check" },
+  { href: "/settings", label: "AI" },
 ];
 
-const SECONDARY = [
-  { href: "/history", label: "Saved cases", note: "Kept only in this browser" },
-  { href: "/security", label: "Plain-English guide", note: "Every term explained" },
-  { href: "/settings", label: "AI enhancement", note: "Optional, your own key" },
+const FOOTER_LINKS = [
+  { href: "/history", label: "Saved cases" },
+  { href: "/security", label: "Guide" },
 ];
+
+const REPO_URL = "https://github.com/Gunjannnn30/Neuro-analysis-agent";
 
 function BrandMark() {
   return (
@@ -31,34 +33,17 @@ function BrandMark() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
-
-  const isSecondaryActive = SECONDARY.some((item) => pathname.startsWith(item.href));
 
   useEffect(() => {
     setMobileOpen(false);
-    setMoreOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMobileOpen(false);
-        setMoreOpen(false);
-      }
-    };
-    const onClick = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
-        setMoreOpen(false);
-      }
+      if (e.key === "Escape") setMobileOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   return (
@@ -105,44 +90,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 );
               })}
 
-              <div className="relative" ref={moreRef}>
-                <button
-                  type="button"
-                  className="nav-link"
-                  aria-expanded={moreOpen}
-                  aria-haspopup="menu"
-                  aria-current={isSecondaryActive ? "page" : undefined}
-                  onClick={() => setMoreOpen((v) => !v)}
-                >
-                  More
-                  <ChevronDown
-                    className="h-3.5 w-3.5 transition-transform"
-                    style={{ transform: moreOpen ? "rotate(180deg)" : undefined }}
-                    aria-hidden="true"
-                  />
-                </button>
-                {moreOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 mt-2 w-72 rounded-xl bg-white border shadow-lg p-1.5 z-50"
-                    style={{ borderColor: "var(--line)" }}
-                  >
-                    {SECONDARY.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        role="menuitem"
-                        className="block px-3 py-2.5 rounded-lg hover:bg-[var(--surface-2)]"
-                      >
-                        <span className="block text-sm font-semibold text-[var(--text)]">{item.label}</span>
-                        <span className="block text-xs text-[var(--text-3)] mt-0.5">{item.note}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <Link href="/assess" className="btn btn-primary btn-sm ml-2">
+              <Link href="/assess" className="btn btn-primary btn-sm ml-2 hidden lg:inline-flex">
                 Start assessment
               </Link>
             </nav>
@@ -163,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link href="/assess" className="btn btn-primary w-full mb-2">
                 Start assessment
               </Link>
-              {[...PRIMARY, ...SECONDARY].map((item) => (
+              {PRIMARY.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -171,9 +119,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={pathname.startsWith(item.href) ? "page" : undefined}
                 >
                   {item.label}
-                  {"note" in item && item.note ? <small>{item.note}</small> : null}
                 </Link>
               ))}
+              {FOOTER_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="mobile-link"
+                  aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className="mobile-link">
+                Source code
+              </a>
             </nav>
           )}
         </header>
@@ -188,9 +148,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Educational prototype, not a medical device. Confidence is capped at 85% on purpose.
             </span>
             <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href="/security">Guide</Link>
-              <Link href="/settings">AI settings</Link>
-              <a href="https://github.com/Gunjannnn30/Neuro-analysis-agent" target="_blank" rel="noreferrer">
+              {FOOTER_LINKS.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                </Link>
+              ))}
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
                 Source code
               </a>
             </span>
