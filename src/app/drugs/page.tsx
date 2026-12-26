@@ -5,15 +5,13 @@ import {
   AlertOctagon,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Loader2,
+  Pill,
+  Plus,
   Search,
   X,
 } from "lucide-react";
-import {
-  DRUG_INTERACTIONS,
-  FORMULARY_SUGGESTIONS,
-} from "@/lib/medical-knowledge";
+import { DRUG_INTERACTIONS, FORMULARY_SUGGESTIONS } from "@/lib/medical-knowledge";
 import type { DrugInteractionResult } from "@/lib/types";
 import { SeverityBadge } from "@/components/Badge";
 
@@ -53,7 +51,7 @@ export default function DrugCheckerPage() {
         body: JSON.stringify({ medications: list }),
       });
       if (!res.ok) {
-        setError("Could not check these medicines right now.");
+        setError("Could not check these medicines right now. Try again in a moment.");
         return;
       }
       const data = (await res.json()) as CheckResponse;
@@ -104,264 +102,303 @@ export default function DrugCheckerPage() {
   }, [tableQuery]);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          Medicine check
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Add two or more medicines to see if they conflict. Always verify with a pharmacist or doctor.
+    <div className="container page">
+      <div className="mb-8">
+        <p className="eyebrow mb-3">Medicine check</p>
+        <h1 className="h1">Do these medicines conflict?</h1>
+        <p className="lede mt-2 max-w-[56ch]">
+          Add two or more medicines. The check runs as soon as the second one is in, and each result
+          explains the mechanism in plain words.
         </p>
       </div>
 
-      {/* Single focused entry bar */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-          <div className="flex-1">
-            <label htmlFor="drug-input" className="block text-sm font-medium text-slate-800 mb-1">
+      <div className="split">
+        <div className="split-main stack">
+          <div className="card card-pad">
+            <label htmlFor="drug-input" className="field-label">
               Medicine name
             </label>
-            <input
-              id="drug-input"
-              list="drug-list"
-              type="text"
-              placeholder="e.g., Warfarin, Aspirin"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addMed(input);
-                }
-              }}
-              className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400"
-            />
-            <datalist id="drug-list">
-              {FORMULARY_SUGGESTIONS.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </div>
-          <button
-            type="button"
-            onClick={() => addMed(input)}
-            className="min-h-[44px] px-5 rounded-lg text-sm font-semibold bg-teal-700 text-white hover:bg-teal-800 shrink-0"
-          >
-            Add
-          </button>
-        </div>
-
-        {meds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            {meds.map((m) => (
-              <span
-                key={m}
-                className="inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-950 text-xs font-medium"
-              >
-                {m}
-                <button
-                  type="button"
-                  onClick={() => removeMed(m)}
-                  className="inline-flex items-center justify-center w-6 h-6 rounded-full hover:bg-teal-100 hover:text-rose-700"
-                  aria-label={`Remove ${m}`}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setMeds([]);
-                setResponse(null);
-                setError(null);
-              }}
-              className="min-h-[32px] px-2 text-xs font-medium text-slate-600 hover:text-rose-700 underline underline-offset-2"
-            >
-              Clear
-            </button>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
-          {error}
-        </div>
-      )}
-
-      {loading && (
-        <div className="flex items-center gap-2 text-sm text-slate-700 py-4">
-          <Loader2 className="h-4 w-4 animate-spin text-teal-700" aria-hidden="true" />
-          Checking combinations...
-        </div>
-      )}
-
-      {/* Clear empty state with one obvious next action */}
-      {!loading && !response && (
-        <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center space-y-3">
-          <p className="text-sm font-medium text-slate-800">
-            {meds.length === 1
-              ? `Add one more medicine to compare with ${meds[0]}.`
-              : "No medicines added yet."}
-          </p>
-          <p className="text-xs text-slate-600">
-            Checks run automatically once two medicines are added.
-          </p>
-          {meds.length === 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                const pair = ["Warfarin", "Aspirin"];
-                setMeds(pair);
-                void runCheck(pair);
-              }}
-              className="inline-flex items-center justify-center min-h-[42px] px-4 rounded-lg bg-white border border-slate-300 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Try Warfarin + Aspirin
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Results */}
-      {!loading && response && (
-        <div className="space-y-3" aria-live="polite">
-          {response.interactions.length === 0 ? (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3 text-sm text-emerald-950">
-              <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
-                No conflicts found for <strong>{response.medications_checked.join(", ")}</strong> in our 14-pair checklist. Always double-check with a pharmacist.
-              </span>
-            </div>
-          ) : (
-            response.interactions.map((di) => {
-              const open = expandedId === di.id;
-              return (
-                <div key={di.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setExpandedId(open ? null : di.id)}
-                    className="w-full px-5 py-4 min-h-[56px] flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-900">
-                          {di.drug1} + {di.drug2}
-                        </span>
-                        <SeverityBadge severity={di.severity} />
-                      </div>
-                      <p className="text-xs text-slate-600">{di.plain_explanation}</p>
-                    </div>
-                    {open ? (
-                      <ChevronUp className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                    )}
-                  </button>
-
-                  {open && (
-                    <div className="px-5 pb-5 pt-3 border-t border-slate-100 bg-slate-50 space-y-3 text-xs text-slate-700">
-                      <p>
-                        <strong>How they interact:</strong> {di.mechanism}
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <div className="font-semibold text-slate-900 mb-1 flex items-center gap-1">
-                            <AlertOctagon className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
-                            Possible effects
-                          </div>
-                          <ul className="list-disc pl-5 space-y-1">
-                            {di.clinical_effects.map((e) => (
-                              <li key={e}>{e}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-900 mb-1 flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                            Next steps
-                          </div>
-                          <ul className="list-disc pl-5 space-y-1">
-                            {di.recommendations.map((r) => (
-                              <li key={r}>{r}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                      <p className="text-slate-600">
-                        <strong>Source:</strong> {di.references}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* Long reference list collapsed */}
-      <details className="group border-t border-slate-200 pt-4">
-        <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
-          <span>See all {DRUG_INTERACTIONS.length} checked medicine pairs</span>
-          <ChevronDown
-            className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-
-        <div className="mt-4 space-y-4">
-          <div className="max-w-xs">
-            <label htmlFor="formulary-search" className="sr-only">
-              Filter medicine pairs
-            </label>
-            <div className="relative">
-              <Search className="h-4 w-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
-                id="formulary-search"
+                id="drug-input"
+                list="drug-list"
                 type="text"
-                placeholder="Filter list..."
-                value={tableQuery}
-                onChange={(e) => setTableQuery(e.target.value)}
-                className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-sm"
+                placeholder="Warfarin"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addMed(input);
+                  }
+                }}
+                className="field"
               />
+              <datalist id="drug-list">
+                {FORMULARY_SUGGESTIONS.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+              <button type="button" onClick={() => addMed(input)} className="btn btn-primary shrink-0">
+                <Plus className="h-4 w-4" aria-hidden="true" /> Add
+              </button>
             </div>
-          </div>
 
-          <div className="space-y-2.5">
-            {filteredTable.map((entry) => (
-              <div
-                key={entry.id}
-                className="bg-white rounded-lg border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-900">
-                      {entry.drug1} + {entry.drug2}
-                    </span>
-                    <SeverityBadge severity={entry.severity} />
-                  </div>
-                  <p className="text-xs text-slate-600">{entry.plain_explanation}</p>
-                </div>
+            {meds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 mt-4">
+                {meds.map((m) => (
+                  <span key={m} className="chip chip-teal">
+                    {m}
+                    <button type="button" onClick={() => removeMed(m)} aria-label={`Remove ${m}`}>
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
                 <button
                   type="button"
                   onClick={() => {
-                    const pair = [entry.aliases1[0], entry.aliases2[0]];
-                    setMeds(pair);
-                    void runCheck(pair);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    setMeds([]);
+                    setResponse(null);
+                    setError(null);
                   }}
-                  className="min-h-[38px] px-3.5 rounded-lg text-xs font-semibold text-teal-900 bg-teal-50 border border-teal-200 hover:bg-teal-100 shrink-0 self-start sm:self-center"
+                  className="btn btn-ghost btn-sm"
                 >
-                  Check
+                  Clear all
                 </button>
               </div>
-            ))}
+            )}
           </div>
+
+          {error && (
+            <div role="alert" className="notice notice-danger">
+              <AlertOctagon className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loading && (
+            <div className="card card-pad" aria-live="polite">
+              <div className="flex items-center gap-2 text-sm" style={{ color: "var(--text-2)" }}>
+                <Loader2 className="h-4 w-4 spin" aria-hidden="true" style={{ color: "var(--teal)" }} />
+                Checking combinations...
+              </div>
+              <div className="skeleton h-3 w-2/3 mt-4" />
+            </div>
+          )}
+
+          {!loading && !response && (
+            <div className="empty">
+              <Pill className="h-6 w-6" aria-hidden="true" style={{ color: "var(--text-3)" }} />
+              <h3>
+                {meds.length === 1
+                  ? `Add one more medicine to compare with ${meds[0]}`
+                  : "No medicines added yet"}
+              </h3>
+              <p>
+                {meds.length === 1
+                  ? "A pair is the smallest useful comparison."
+                  : "Two medicines is enough to run the first check. Results appear automatically."}
+              </p>
+              {meds.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pair = ["Warfarin", "Aspirin"];
+                    setMeds(pair);
+                    void runCheck(pair);
+                  }}
+                  className="btn btn-secondary btn-sm mt-1"
+                >
+                  Try Warfarin + Aspirin
+                </button>
+              )}
+            </div>
+          )}
+
+          {!loading && response && (
+            <div className="stack-sm" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="h2">
+                  {response.interactions.length === 0
+                    ? "No conflict found"
+                    : `${response.interactions.length} conflict${
+                        response.interactions.length > 1 ? "s" : ""
+                      } found`}
+                </h2>
+                <span className="caption mono">
+                  {response.medications_checked.length} medicines checked
+                </span>
+              </div>
+
+              {response.interactions.length === 0 ? (
+                <div className="notice notice-ok">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong>
+                      Nothing matched for {response.medications_checked.join(", ")}.
+                    </strong>{" "}
+                    The checklist holds 14 neurological pairs, so this is not a guarantee. Ask a
+                    pharmacist to review everything you take.
+                  </span>
+                </div>
+              ) : (
+                response.interactions.map((di) => {
+                  const open = expandedId === di.id;
+                  return (
+                    <div key={di.id} className="cause">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setExpandedId(open ? null : di.id)}
+                        className="cause-toggle"
+                        style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}
+                      >
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="cause-name">
+                              {di.drug1} + {di.drug2}
+                            </span>
+                            <SeverityBadge severity={di.severity} />
+                          </span>
+                          <span className="cause-sub block mt-1">{di.plain_explanation}</span>
+                        </span>
+                        <ChevronDown
+                          className="chev h-4 w-4"
+                          style={{
+                            transform: open ? "rotate(180deg)" : undefined,
+                            color: "var(--text-3)",
+                          }}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {open && (
+                        <div className="cause-body" style={{ paddingLeft: 16 }}>
+                          <p className="text-sm mt-4" style={{ color: "var(--text-2)" }}>
+                            <strong style={{ color: "var(--text)" }}>How they interact:</strong>{" "}
+                            {di.mechanism}
+                          </p>
+                          <div className="grid gap-4 sm:grid-cols-2 mt-4">
+                            <div>
+                              <div className="caption mb-1.5">Possible effects</div>
+                              <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+                                {di.clinical_effects.map((e) => (
+                                  <li key={e}>· {e}</li>
+                                ))}
+                              </ul>
+                            </div>
+                            <div>
+                              <div className="caption mb-1.5">What to do</div>
+                              <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+                                {di.recommendations.map((r) => (
+                                  <li key={r}>· {r}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                          <p className="caption mt-4">Source: {di.references}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          <details className="disclosure card">
+            <summary className="card-head">
+              <span className="text-sm font-semibold">
+                All {DRUG_INTERACTIONS.length} pairs in the checklist
+              </span>
+              <ChevronDown className="chev h-4 w-4" aria-hidden="true" />
+            </summary>
+            <div className="card-section stack-sm">
+              <div className="relative max-w-sm">
+                <label htmlFor="formulary-search" className="sr-only">
+                  Filter medicine pairs
+                </label>
+                <Search
+                  className="h-4 w-4 absolute left-3 top-3.5"
+                  aria-hidden="true"
+                  style={{ color: "var(--text-3)" }}
+                />
+                <input
+                  id="formulary-search"
+                  type="text"
+                  placeholder="Filter by medicine or risk"
+                  value={tableQuery}
+                  onChange={(e) => setTableQuery(e.target.value)}
+                  className="field pl-9"
+                />
+              </div>
+
+              {filteredTable.length === 0 ? (
+                <p className="body-sm">No pair matches “{tableQuery}”.</p>
+              ) : (
+                <ul className="stack-sm">
+                  {filteredTable.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-2"
+                      style={{ borderBottom: "1px solid var(--line)" }}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold">
+                            {entry.drug1} + {entry.drug2}
+                          </span>
+                          <SeverityBadge severity={entry.severity} />
+                        </div>
+                        <p className="caption mt-0.5">{entry.plain_explanation}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pair = [entry.aliases1[0], entry.aliases2[0]];
+                          setMeds(pair);
+                          void runCheck(pair);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="btn btn-secondary btn-sm shrink-0 self-start sm:self-center"
+                      >
+                        Check this pair
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         </div>
-      </details>
+
+        <aside className="rail">
+          <div className="card card-pad">
+            <h2 className="h3 mb-3">How to read a result</h2>
+            <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Do not combine</strong> means the risk
+                usually outweighs the benefit. Talk to a doctor before taking both.
+              </li>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Serious risk</strong> needs a dose check or
+                a substitute, not necessarily a stop.
+              </li>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Use with caution</strong> means watch for
+                the listed effects.
+              </li>
+            </ul>
+          </div>
+          <div className="notice">
+            <div>
+              <strong>Why only 14 pairs.</strong> This is a teaching checklist of neurological
+              interactions, not a pharmacy database. A clear result means “not in this list”, never
+              “safe”.
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

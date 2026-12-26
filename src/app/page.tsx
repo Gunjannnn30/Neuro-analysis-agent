@@ -1,128 +1,326 @@
 import Link from "next/link";
-import { ArrowRight, ChevronDown, PhoneCall } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  Pill,
+  ScanLine,
+  ShieldCheck,
+  Timer,
+} from "lucide-react";
 import { DEMO_CASES } from "@/lib/demo-cases";
 
-const PLAIN_SAMPLE_NAMES: Record<string, string> = {
-  "demo-003-acute-stroke": "Sudden weakness & slurred speech (Emergency)",
-  "demo-001-chronic-migraine": "Frequent one-sided headaches (Routine)",
-  "demo-006-parkinsons": "Hand tremor at rest & slowness (Emergency — medicine conflict)",
-  "demo-002-hemiplegic-migraine": "Migraine with temporary weakness (Urgent)",
-  "demo-004-multiple-sclerosis": "Heat sensitivity, fatigue & numbness (Urgent)",
-  "demo-005-epilepsy": "Repeated sudden seizures (Emergency)",
+const SAMPLE_NAMES: Record<string, string> = {
+  "demo-003-acute-stroke": "Sudden weakness and slurred speech",
+  "demo-001-chronic-migraine": "Frequent one-sided headaches",
+  "demo-006-parkinsons": "Hand tremor at rest, already on two medicines",
+  "demo-002-hemiplegic-migraine": "Migraine with temporary weakness",
+  "demo-004-multiple-sclerosis": "Heat sensitivity, fatigue and numbness",
+  "demo-005-epilepsy": "Repeated sudden seizures",
 };
+
+const PREVIEW = [
+  { rank: "01", name: "Acute ischemic stroke", score: "56%", width: "66%" },
+  { rank: "02", name: "Generalized seizure", score: "24%", width: "28%" },
+  { rank: "03", name: "Multiple sclerosis", score: "18%", width: "21%" },
+];
+
+const TOOLS = [
+  {
+    href: "/assess",
+    title: "Symptom assessment",
+    body: "Three possible explanations with the clues that matched, the tests a doctor may order, and a clear urgency level.",
+    cta: "Describe symptoms",
+    icon: Activity,
+  },
+  {
+    href: "/drugs",
+    title: "Medicine check",
+    body: "Add two or more medicines and see whether they interact, why, and what to ask a pharmacist.",
+    cta: "Check medicines",
+    icon: Pill,
+  },
+  {
+    href: "/imaging",
+    title: "Image quality check",
+    body: "Brightness, contrast, sharpness and left-right balance of a scan, measured in your browser. Not a diagnosis.",
+    cta: "Check an image",
+    icon: ScanLine,
+  },
+];
+
+const FAQ = [
+  {
+    q: "Does this diagnose me?",
+    a: "No. It lists plausible explanations and flags warning signs so you can talk to a clinician with better questions. Nothing here replaces an examination.",
+  },
+  {
+    q: "Why does confidence stop at 85%?",
+    a: "A symptom description is incomplete evidence. The ceiling is enforced in the scoring code so the tool can never present a guess as certainty.",
+  },
+  {
+    q: "Where does my data go?",
+    a: "The assessment runs on the server that hosts this page and is not written to a database. Saved cases live in your browser only. An image is measured on your device and never uploaded.",
+  },
+  {
+    q: "What is the AI enhancement?",
+    a: "An optional, session-only Google Gemini key that adds a second pass of reasoning on top of the rule engine. Leave it off and everything still works.",
+  },
+];
 
 export default function HomePage() {
   return (
-    <div className="max-w-2xl space-y-10 py-4 sm:py-8">
-      {/* Unmistakable plain-English purpose */}
-      <section className="space-y-6">
-        <div className="space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-            Symptom, medicine &amp; image helper
-          </h1>
-          <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
-            Enter symptoms to see possible explanations, urgent warning signs, and medicine-combination risks.
-          </p>
-        </div>
-
-        {/* Tiny 3-step How it works */}
-        <ol className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs sm:text-sm text-slate-700">
-          <li className="font-medium text-slate-900">1. Describe symptoms</li>
-          <li className="hidden sm:inline text-slate-400" aria-hidden="true">→</li>
-          <li className="font-medium text-slate-900">2. Review possible causes &amp; urgent signs</li>
-          <li className="hidden sm:inline text-slate-400" aria-hidden="true">→</li>
-          <li className="font-medium text-slate-900">3. Discuss results with a clinician</li>
-        </ol>
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link
-            href="/assess"
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition-colors shadow-sm"
-          >
-            Start assessment
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/assess?demo=demo-003-acute-stroke"
-            className="inline-flex items-center min-h-[44px] text-sm font-medium text-teal-800 hover:text-teal-950 underline underline-offset-4 decoration-teal-300"
-          >
-            Try one example
-          </Link>
-        </div>
-
-        {/* Clear limits & emergency warning */}
-        <div className="text-sm text-rose-950 bg-rose-50 border border-rose-200 rounded-lg px-4 py-3 flex items-start gap-2.5 leading-relaxed">
-          <PhoneCall className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <p>
-            <strong>Not a medical device.</strong> This tool does not diagnose, read MRI/CT scans, or replace a clinician. Call emergency services immediately for sudden weakness, facial droop, speech trouble, or a seizure.
-          </p>
-        </div>
-      </section>
-
-      {/* Remaining sample cases hidden behind one disclosure */}
-      <details className="group border-t border-slate-200 pt-4">
-        <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
-          <span>Browse sample cases</span>
-          <ChevronDown
-            className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <ul className="mt-3 space-y-2 pl-0.5">
-          {DEMO_CASES.map((c) => (
-            <li key={c.case_id}>
-              <Link
-                href={`/assess?demo=${c.case_id}`}
-                className="inline-flex items-center min-h-[36px] text-sm text-slate-700 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
-              >
-                {PLAIN_SAMPLE_NAMES[c.case_id] ?? c.short_label}
+    <>
+      <section className="hero on-ink">
+        <div className="container hero-inner">
+          <div>
+            <p className="eyebrow mb-5">Symptoms · medicines · image quality</p>
+            <h1 className="display">Understand the symptoms before the appointment.</h1>
+            <p className="lede mt-5">
+              Describe what is happening and get three plausible explanations, the warning signs that
+              mean stop reading and get help, and any conflict between the medicines you already take.
+              Every score shows how it was reached.
+            </p>
+            <div className="hero-actions mt-8">
+              <Link href="/assess" className="btn btn-primary btn-lg">
+                Start assessment
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </li>
-          ))}
-        </ul>
-      </details>
+              <Link href="/assess?demo=demo-003-acute-stroke" className="btn btn-outline-ink btn-lg">
+                Open a sample case
+              </Link>
+            </div>
+            <div className="hero-facts mt-7">
+              <span>
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> No account, no tracking
+              </span>
+              <span>
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" /> Answers in milliseconds
+              </span>
+              <span>
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Reasoning shown, not hidden
+              </span>
+            </div>
+          </div>
 
-      {/* Quiet distinction of capabilities & extra links — zero cards */}
-      <section aria-labelledby="other-tools-heading" className="border-t border-slate-200 pt-6">
-        <h2 id="other-tools-heading" className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3">
-          What is in this app
-        </h2>
-        <ul className="space-y-2.5 text-sm">
-          <li>
-            <span className="font-medium text-slate-900">Symptom assessment</span>
-            <span className="text-slate-600"> — enter symptoms to see possible explanations and urgent signs (above)</span>
-          </li>
-          <li>
-            <Link
-              href="/drugs"
-              className="font-medium text-slate-900 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
-            >
-              Medicine interaction check
-            </Link>
-            <span className="text-slate-600"> — check if two or more medicines conflict</span>
-          </li>
-          <li>
-            <Link
-              href="/imaging"
-              className="font-medium text-slate-900 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
-            >
-              Image quality check
-            </Link>
-            <span className="text-slate-600"> — checks brightness and balance of an image only, not disease</span>
-          </li>
-          <li className="pt-2 text-xs text-slate-600 flex flex-wrap gap-x-5 gap-y-2">
-            <Link href="/history" className="hover:text-teal-800 underline underline-offset-2">
-              Saved cases
-            </Link>
-            <Link href="/settings" className="hover:text-teal-800 underline underline-offset-2">
-              AI enhancement (optional)
-            </Link>
-            <Link href="/security" className="hover:text-teal-800 underline underline-offset-2">
-              Plain-English guide
-            </Link>
-          </li>
-        </ul>
+          <div className="preview" aria-hidden="true">
+            <div className="preview-head">
+              <span className="preview-title">Assessment summary</span>
+              <span className="badge badge-routine">Routine</span>
+            </div>
+            <div className="pt-1">
+              {PREVIEW.map((row) => (
+                <div className="preview-row" key={row.rank}>
+                  <span className="preview-rank">{row.rank}</span>
+                  <span className="preview-name">{row.name}</span>
+                  <span className="preview-score">{row.score}</span>
+                  <span className="preview-bar">
+                    <i style={{ width: row.width }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="preview-foot">
+              <span>Confidence capped at 85%</span>
+              <span className="mono">14 medicine pairs checked</span>
+            </div>
+          </div>
+        </div>
       </section>
-    </div>
+
+      <div className="container">
+        <section className="section" aria-labelledby="tools-heading">
+          <div className="section-head">
+            <p className="eyebrow">What is inside</p>
+            <h2 id="tools-heading" className="h1">
+              Three tools, one plain language
+            </h2>
+            <p className="body-sm">
+              Each one answers a single question and tells you what it cannot answer. Nothing is
+              hidden behind a sign-up.
+            </p>
+          </div>
+
+          <div className="tool-grid">
+            {TOOLS.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <Link key={tool.href} href={tool.href} className="tool-card">
+                  <span
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg"
+                    style={{ background: "var(--teal-soft)", color: "var(--teal-dark)" }}
+                  >
+                    <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                  </span>
+                  <h3>{tool.title}</h3>
+                  <p>{tool.body}</p>
+                  <span className="go">
+                    {tool.cta}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="how-heading">
+          <div className="section-head">
+            <p className="eyebrow">How it works</p>
+            <h2 id="how-heading" className="h1">
+              Three steps, no theatre
+            </h2>
+          </div>
+          <div className="steps">
+            <div className="step">
+              <h3>Describe what is happening</h3>
+              <p>
+                Age, sex, the main concern, and one symptom per row with how long it has lasted.
+                Medicines and vital signs are optional but sharpen the result.
+              </p>
+            </div>
+            <div className="step">
+              <h3>Read the reasoning</h3>
+              <p>
+                Each explanation shows the score, the exact clues that matched your words, and the
+                tests a clinician would consider next.
+              </p>
+            </div>
+            <div className="step">
+              <h3>Take it to a clinician</h3>
+              <p>
+                Save, copy or print the summary. It is written to be read by a doctor, not just by
+                you.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="limits-heading">
+          <div className="split">
+            <div className="split-main stack">
+              <div className="section-head" style={{ marginBottom: 0 }}>
+                <p className="eyebrow">Limits</p>
+                <h2 id="limits-heading" className="h1">
+                  What this will not do
+                </h2>
+              </div>
+              <div className="card card-pad">
+                <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+                  <li>
+                    <strong style={{ color: "var(--text)" }}>It does not diagnose.</strong> It ranks
+                    possibilities from the words you typed, nothing more.
+                  </li>
+                  <li>
+                    <strong style={{ color: "var(--text)" }}>It does not read scans.</strong> The
+                    image check measures picture quality only, never disease.
+                  </li>
+                  <li>
+                    <strong style={{ color: "var(--text)" }}>It is not a full formulary.</strong>{" "}
+                    Fourteen neurological medicine pairs are modelled, so a clear result is not a
+                    guarantee.
+                  </li>
+                  <li>
+                    <strong style={{ color: "var(--text)" }}>It is not an emergency service.</strong>{" "}
+                    If something is sudden and severe, call for help first.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <aside className="rail">
+              <div className="notice notice-danger">
+                <div>
+                  <strong>Call emergency services now</strong> if you see sudden weakness or numbness
+                  on one side, a drooping face, slurred speech, a first seizure, or a sudden loss of
+                  consciousness. Do not wait for this page.
+                </div>
+              </div>
+              <div className="notice">
+                <div>
+                  <strong>Where the numbers come from.</strong> The rule engine scores eight
+                  neurological conditions against your words, caps confidence at 85%, and applies
+                  fourteen medicine-interaction checks on top.
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="samples-heading">
+          <div className="section-head">
+            <p className="eyebrow">Samples</p>
+            <h2 id="samples-heading" className="h1">
+              Start from a case that already exists
+            </h2>
+            <p className="body-sm">
+              Six worked examples, from a routine headache to a stroke alert. Open one, read the
+              report, then change the details to match your own.
+            </p>
+          </div>
+
+          <div className="tool-grid">
+            {DEMO_CASES.slice(0, 3).map((c) => (
+              <Link key={c.case_id} href={`/assess?demo=${c.case_id}`} className="tool-card">
+                <span className={`badge badge-${c.triage_hint}`}>
+                  {c.triage_hint === "emergency"
+                    ? "Emergency"
+                    : c.triage_hint === "urgent"
+                      ? "Urgent"
+                      : "Routine"}
+                </span>
+                <h3>{SAMPLE_NAMES[c.case_id] ?? c.short_label}</h3>
+                <p>{c.expected_diagnosis}</p>
+                <span className="go">
+                  Open this case
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <details className="disclosure card card-pad mt-4">
+            <summary className="flex items-center justify-between text-sm font-semibold">
+              <span>See all {DEMO_CASES.length} sample cases</span>
+              <ChevronDown className="chev h-4 w-4" aria-hidden="true" />
+            </summary>
+            <ul className="mt-3 stack-sm">
+              {DEMO_CASES.map((c) => (
+                <li key={c.case_id}>
+                  <Link
+                    href={`/assess?demo=${c.case_id}`}
+                    className="flex items-center justify-between gap-3 py-1 text-sm"
+                  >
+                    <span style={{ color: "var(--text)" }}>{SAMPLE_NAMES[c.case_id] ?? c.short_label}</span>
+                    <span className={`badge badge-${c.triage_hint}`}>{c.triage_hint}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+
+        <section className="section" aria-labelledby="faq-heading">
+          <div className="section-head">
+            <p className="eyebrow">Questions</p>
+            <h2 id="faq-heading" className="h1">
+              The four things people ask first
+            </h2>
+          </div>
+          <div className="stack-sm">
+            {FAQ.map((item) => (
+              <details key={item.q} className="disclosure card card-pad">
+                <summary className="flex items-center justify-between gap-3 text-sm font-semibold">
+                  <span>{item.q}</span>
+                  <ChevronDown className="chev h-4 w-4 shrink-0" aria-hidden="true" />
+                </summary>
+                <p className="body-sm mt-3">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

@@ -46,6 +46,29 @@ describe("Neurological Clinical Reasoning Engine", () => {
     expect(res.red_flags.some((f) => f.code === "RF-DRUG-CONTRA")).toBe(true);
   });
 
+  it("flags FAST signs written in plain words, without the hyphenated phrase", async () => {
+    const base = structuredClone(DEMO_CASES[0].payload);
+    base.chief_complaint = "Sudden weakness on the left side and slurred speech";
+    base.history_present_illness = "Started two hours ago while watching television.";
+    base.symptoms = [
+      { name: "Left arm weakness", severity: "severe", duration_days: 1, description: "" },
+    ];
+    const res = await analyzePatientCase(base);
+    expect(res.red_flags.some((f) => f.code === "RF-STROKE")).toBe(true);
+    expect(res.triage_level).toBe("emergency");
+  });
+
+  it("does not raise a stroke alert for long-standing sensory symptoms", async () => {
+    const base = structuredClone(DEMO_CASES[0].payload);
+    base.chief_complaint = "Tingling in the left hand for six weeks";
+    base.history_present_illness = "Gradual numbness, no weakness, unchanged over six weeks.";
+    base.symptoms = [
+      { name: "Tingling in left hand", severity: "mild", duration_days: 42, description: "" },
+    ];
+    const res = await analyzePatientCase(base);
+    expect(res.red_flags.some((f) => f.code === "RF-STROKE")).toBe(false);
+  });
+
   it("returns cache HIT on identical repeated requests", async () => {
     const migraine = DEMO_CASES[0].payload;
     const first = await analyzePatientCase(migraine);

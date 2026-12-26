@@ -216,205 +216,247 @@ export default function ImagingPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          Image quality check
-        </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Checks brightness, contrast, sharpness, and left-right balance of a PNG, JPEG, or WebP image directly inside your browser.
+    <div className="container page">
+      <div className="mb-8">
+        <p className="eyebrow mb-3">Image quality check</p>
+        <h1 className="h1">Is this picture good enough to read?</h1>
+        <p className="lede mt-2 max-w-[58ch]">
+          Brightness, contrast, sharpness and left-right balance of a PNG, JPEG or WebP image,
+          measured in your browser. Nothing is uploaded.
         </p>
       </div>
 
-      <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 flex items-start gap-2.5 text-sm text-amber-950 leading-relaxed">
-        <AlertTriangle className="h-4 w-4 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
-        <span>
-          <strong>Not a medical scan reading.</strong> Your image stays on your device and cannot diagnose disease.
-        </span>
-      </p>
-
-      <input
-        ref={fileRef}
-        id="imaging-file-input"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        className="sr-only"
-        onChange={(e) => handleFile(e.target.files?.[0])}
-      />
-
-      {error && (
-        <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
-          {error}
-        </div>
-      )}
-
-      {!metrics ? (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            handleFile(e.dataTransfer.files?.[0]);
-          }}
-          className={`rounded-xl border-2 border-dashed p-10 text-center space-y-4 transition-colors ${
-            dragging ? "bg-teal-50 border-teal-500" : "bg-white border-slate-300"
-          }`}
-        >
-          <ScanLine className="h-9 w-9 text-slate-400 mx-auto" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-slate-900">No image selected yet</p>
-            <p className="text-xs text-slate-600">
-              PNG, JPEG, or WebP up to 10 MB — never uploaded anywhere.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800"
-            >
-              <ImagePlus className="h-4 w-4" aria-hidden="true" />
-              Choose image file
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setMetrics(generateSampleBrainImage("uneven"));
-              }}
-              className="min-h-[40px] text-sm font-medium text-teal-800 hover:underline underline-offset-4"
-            >
-              Try a sample drawing
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-5" aria-live="polite">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-700 truncate">
-              {metrics.filename} ({metrics.width}×{metrics.height}px)
+      <div className="split">
+        <div className="split-main stack">
+          <div className="notice notice-warn">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              <strong>This is not a scan reading.</strong> The image never leaves your device, and
+              picture quality says nothing about disease.
             </span>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="min-h-[38px] px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
+          </div>
+
+          <input
+            ref={fileRef}
+            id="imaging-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+
+          {error && (
+            <div role="alert" className="notice notice-danger">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {!metrics ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                handleFile(e.dataTransfer.files?.[0]);
+              }}
+              className="dropzone"
+              data-active={dragging ? "true" : "false"}
             >
-              Choose another image
-            </button>
-          </div>
+              <ScanLine className="h-8 w-8" aria-hidden="true" style={{ color: "var(--text-3)" }} />
+              <h2 className="h3">Drop an image here, or choose a file</h2>
+              <p className="body-sm" style={{ maxWidth: "40ch" }}>
+                PNG, JPEG or WebP up to 10 MB. Hospital DICOM files are not supported.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-1">
+                <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-primary">
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" /> Choose image
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMetrics(generateSampleBrainImage("uneven"));
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Use a sample
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="stack" aria-live="polite">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="caption mono">
+                  {metrics.filename} · {metrics.width}×{metrics.height}px
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Choose another
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMetrics(null);
+                      setError(null);
+                    }}
+                    className="btn btn-ghost btn-sm"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-4 flex justify-center bg-slate-950/5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={metrics.dataUrl}
-              alt={`Preview of ${metrics.filename}`}
-              className="max-h-72 rounded-lg w-auto object-contain"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <div className="text-xs text-slate-600">Left/right balance</div>
               <div
-                className={`text-2xl font-bold mt-1 tabular-nums ${
-                  metrics.symmetryIndex >= 94 ? "text-emerald-800" : "text-amber-800"
-                }`}
+                className="card flex justify-center p-4"
+                style={{ background: "linear-gradient(180deg, #0d1522, #111d2c)" }}
               >
-                {metrics.symmetryIndex}%
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={metrics.dataUrl}
+                  alt={`Preview of ${metrics.filename}`}
+                  className="max-h-80 w-auto object-contain rounded-md"
+                />
               </div>
-              <p className="text-xs text-slate-600 mt-1">100% means both halves match.</p>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <div className="text-xs text-slate-600">Average brightness</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                {metrics.meanIntensity}
-              </div>
-              <p className="text-xs text-slate-600 mt-1">0 (black) to 255 (white).</p>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <div className="text-xs text-slate-600">Contrast spread</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                {metrics.contrastStdDev}
-              </div>
-              <p className="text-xs text-slate-600 mt-1">Dark-to-light separation.</p>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <div className="text-xs text-slate-600">Edge sharpness</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                {metrics.edgeDensity}%
-              </div>
-              <p className="text-xs text-slate-600 mt-1">Pixels along sharp edges.</p>
-            </div>
-          </div>
 
-          <details className="group bg-white rounded-xl border border-slate-200">
-            <summary className="disclosure-summary cursor-pointer px-5 py-3.5 flex items-center justify-between text-sm font-medium text-slate-800">
-              <span className="inline-flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                Brightness chart (histogram)
-              </span>
-              <ChevronDown className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="px-5 pb-5 pt-2 border-t border-slate-100">
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={metrics.histogram} margin={{ left: -10, right: 8, top: 4, bottom: 0 }}>
-                    <XAxis dataKey="bucket" tick={{ fontSize: 10, fill: "#475569" }} />
-                    <YAxis tick={{ fontSize: 10, fill: "#475569" }} unit="%" />
-                    <Tooltip
-                      formatter={(val: number) => [`${val}%`, "Pixels"]}
-                      contentStyle={{ fontSize: "12px", borderRadius: "8px" }}
-                    />
-                    <Area type="monotone" dataKey="count" stroke="#0f766e" fill="#ccfbf1" strokeWidth={2} />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="stat-grid stat-grid-4">
+                <div className="stat">
+                  <div className="stat-label">Left/right balance</div>
+                  <div
+                    className="stat-value"
+                    style={{
+                      color: metrics.symmetryIndex >= 94 ? "var(--teal-dark)" : "var(--amber-ink)",
+                    }}
+                  >
+                    {metrics.symmetryIndex}%
+                  </div>
+                  <div className="meter mt-2">
+                    <span style={{ width: `${Math.min(100, metrics.symmetryIndex)}%` }} />
+                  </div>
+                  <p className="caption mt-1.5">100% means both halves match.</p>
+                </div>
+                <div className="stat">
+                  <div className="stat-label">Average brightness</div>
+                  <div className="stat-value">{metrics.meanIntensity}</div>
+                  <div className="meter mt-2">
+                    <span style={{ width: `${Math.min(100, (metrics.meanIntensity / 255) * 100)}%` }} />
+                  </div>
+                  <p className="caption mt-1.5">0 is black, 255 is white.</p>
+                </div>
+                <div className="stat">
+                  <div className="stat-label">Contrast spread</div>
+                  <div className="stat-value">{metrics.contrastStdDev}</div>
+                  <p className="caption mt-1.5">Higher means more dark-to-light separation.</p>
+                </div>
+                <div className="stat">
+                  <div className="stat-label">Edge sharpness</div>
+                  <div className="stat-value">{metrics.edgeDensity}%</div>
+                  <p className="caption mt-1.5">Share of pixels sitting on sharp edges.</p>
+                </div>
               </div>
+
+              <details className="disclosure card">
+                <summary className="card-head">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                    <BarChart3 className="h-4 w-4" aria-hidden="true" style={{ color: "var(--teal)" }} />
+                    Brightness histogram
+                  </span>
+                  <ChevronDown className="chev h-4 w-4" aria-hidden="true" />
+                </summary>
+                <div className="card-section">
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={metrics.histogram} margin={{ left: -10, right: 8, top: 4, bottom: 0 }}>
+                        <XAxis dataKey="bucket" tick={{ fontSize: 10, fill: "#475569" }} />
+                        <YAxis tick={{ fontSize: 10, fill: "#475569" }} unit="%" />
+                        <Tooltip
+                          formatter={(val: number) => [`${val}%`, "Pixels"]}
+                          contentStyle={{ fontSize: "12px", borderRadius: "8px" }}
+                        />
+                        <Area type="monotone" dataKey="count" stroke="#0e7c6b" fill="#d8efe9" strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <p className="caption mt-2">
+                    Buckets run from dark on the left to bright on the right. A picture pushed to
+                    either edge has lost detail.
+                  </p>
+                </div>
+              </details>
+            </div>
+          )}
+
+          <details className="disclosure card">
+            <summary className="card-head">
+              <span className="text-sm font-semibold">What this can and cannot tell you</span>
+              <ChevronDown className="chev h-4 w-4" aria-hidden="true" />
+            </summary>
+            <div className="card-section stack-sm">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMetrics(generateSampleBrainImage("balanced"));
+                  }}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Load a balanced sample
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMetrics(generateSampleBrainImage("uneven"));
+                  }}
+                  className="btn btn-secondary btn-sm"
+                >
+                  Load an uneven sample
+                </button>
+              </div>
+              <p className="body-sm">
+                This pixel check is imaging quality assurance. It measures the file, not the patient.
+                A real hospital pipeline would need DICOM files, de-identification, a validated
+                medical model and a radiologist&apos;s sign-off.
+              </p>
             </div>
           </details>
         </div>
-      )}
 
-      {/* Optional samples & future roadmap hidden behind disclosure */}
-      <details className="group border-t border-slate-200 pt-4">
-        <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
-          <span>More options &amp; technical notes</span>
-          <ChevronDown
-            className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <div className="mt-3 space-y-4 text-xs text-slate-700">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setMetrics(generateSampleBrainImage("balanced"));
-              }}
-              className="min-h-[38px] px-3 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Load balanced sample
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setMetrics(generateSampleBrainImage("uneven"));
-              }}
-              className="min-h-[38px] px-3 rounded-lg border border-slate-300 bg-white font-medium text-slate-800 hover:bg-slate-50"
-            >
-              Load uneven sample
-            </button>
+        <aside className="rail">
+          <div className="card card-pad">
+            <h2 className="h3 mb-3">What the numbers mean</h2>
+            <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Balance under 94%</strong> usually means the
+                head is tilted, the crop is off-centre, or one side is brighter.
+              </li>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Brightness near 0 or 255</strong> means the
+                picture is crushed at one end and detail is gone.
+              </li>
+              <li>
+                <strong style={{ color: "var(--text)" }}>Low contrast</strong> makes edges hard to
+                see; a scan should spread across the range.
+              </li>
+            </ul>
           </div>
-          <p className="leading-relaxed">
-            This pixel check is called <strong>imaging quality assurance (imaging QA)</strong>. It checks basic file brightness and symmetry only. A real hospital imaging pipeline would require native hospital scan files (DICOM), de-identification, validated medical AI models, and radiologist sign-off.
-          </p>
-        </div>
-      </details>
+          <div className="notice">
+            <div>
+              <strong>Nothing is stored.</strong> The image is read into a canvas in this tab, and
+              the preview disappears when you clear it or close the page.
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

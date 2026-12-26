@@ -73,12 +73,12 @@ export default function CaseHistoryPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="container page page-narrow stack">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="h1">
           Saved cases
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="lede mt-2">
           Reports you save stay privately in this browser only.
         </p>
       </div>
@@ -96,7 +96,7 @@ export default function CaseHistoryPage() {
               placeholder="Search saved cases..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-900"
+              className="field w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-900"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by urgency">
@@ -130,7 +130,7 @@ export default function CaseHistoryPage() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+        <div className="empty bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-3">
           <p className="text-sm font-semibold text-slate-900">
             {cases.length === 0
               ? "No saved cases yet"
@@ -144,7 +144,7 @@ export default function CaseHistoryPage() {
           {cases.length === 0 ? (
             <Link
               href="/assess"
-              className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800"
+              className="btn btn-primary inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800"
             >
               Start assessment
             </Link>
@@ -155,7 +155,7 @@ export default function CaseHistoryPage() {
                 setQuery("");
                 setTriageFilter("all");
               }}
-              className="inline-flex items-center justify-center min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50"
+              className="btn btn-secondary inline-flex items-center justify-center min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50"
             >
               Reset filters
             </button>
@@ -222,7 +222,7 @@ export default function CaseHistoryPage() {
       )}
 
       {/* Optional developer speed & cache disclosure */}
-      <details className="group border-t border-slate-200 pt-4">
+      <details className="disclosure border-t pt-4">
         <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
           <span>Developer details: temporary memory (cache)</span>
           <ChevronDown
@@ -242,7 +242,7 @@ export default function CaseHistoryPage() {
               <button
                 type="button"
                 onClick={() => void loadCacheStats()}
-                className="inline-flex items-center gap-1 min-h-[34px] px-3 rounded-lg border border-slate-300 bg-white font-semibold hover:bg-slate-50"
+                className="btn btn-secondary inline-flex items-center gap-1 min-h-[34px] px-3 rounded-lg border border-slate-300 bg-white font-semibold hover:bg-slate-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
               </button>

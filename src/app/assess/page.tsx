@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
+  AlertTriangle,
   ChevronDown,
   Loader2,
   Plus,
@@ -60,6 +61,21 @@ const EMPTY_DRAFT: FormDraft = {
   medical_history_text: "",
   current_medications: [],
   symptoms: [{ name: "", severity: "moderate", duration_days: "", description: "" }],
+};
+
+const SEVERITY_OPTIONS: { value: Severity; label: string }[] = [
+  { value: "mild", label: "Mild" },
+  { value: "moderate", label: "Moderate" },
+  { value: "severe", label: "Severe" },
+];
+
+const SAMPLE_LABELS: Record<string, string> = {
+  "demo-003-acute-stroke": "Sudden weakness and slurred speech",
+  "demo-001-chronic-migraine": "Frequent one-sided headaches",
+  "demo-006-parkinsons": "Hand tremor at rest, on two medicines",
+  "demo-002-hemiplegic-migraine": "Migraine with temporary weakness",
+  "demo-004-multiple-sclerosis": "Heat sensitivity, fatigue, numbness",
+  "demo-005-epilepsy": "Repeated sudden seizures",
 };
 
 function draftFromDemo(payload: DiagnosisRequest): FormDraft {
@@ -145,10 +161,7 @@ function AssessWorkspace() {
       if (prev.current_medications.some((m) => m.toLowerCase() === trimmed.toLowerCase())) {
         return prev;
       }
-      return {
-        ...prev,
-        current_medications: [...prev.current_medications, trimmed],
-      };
+      return { ...prev, current_medications: [...prev.current_medications, trimmed] };
     });
     setMedInput("");
   };
@@ -193,26 +206,22 @@ function AssessWorkspace() {
   const runAnalysis = async () => {
     setError(null);
     if (draft.age === "") {
-      setError("Please enter an age between 0 and 120.");
+      setError("Add an age between 0 and 120 before running the assessment.");
       return;
     }
     const payload = buildPayload();
     if (payload.symptoms.length === 0) {
-      setError("Please enter at least one symptom.");
+      setError("Add at least one symptom. The engine has nothing to reason about otherwise.");
       return;
     }
 
     setLoading(true);
     try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (aiEnabled && sessionGeminiKey.trim()) {
         headers["x-gemini-api-key"] = sessionGeminiKey.trim();
         headers["x-ai-enabled"] = "true";
-        if (sessionGeminiModel) {
-          headers["x-gemini-model"] = sessionGeminiModel;
-        }
+        if (sessionGeminiModel) headers["x-gemini-model"] = sessionGeminiModel;
       }
       const res = await fetch("/api/v1/diagnosis", {
         method: "POST",
@@ -221,7 +230,7 @@ function AssessWorkspace() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Please check that required fields are filled out.");
+        setError(data.error || "Something in the form was rejected. Check the required fields.");
         return;
       }
       setResult(data as DiagnosisResponse);
@@ -229,7 +238,7 @@ function AssessWorkspace() {
         reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } catch {
-      setError("Could not reach the server. Please try again.");
+      setError("Could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -264,13 +273,21 @@ function AssessWorkspace() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([stored, ...existing].slice(0, 50)));
       setSavedCaseIds((prev) => new Set(prev).add(result.case_id));
     } catch {
-      setError("Could not save to browser storage.");
+      setError("Could not save to this browser. Storage may be blocked or full.");
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void runAnalysis();
+  };
+
+  const resetAll = () => {
+    setDraft(EMPTY_DRAFT);
+    setActiveDemoId(null);
+    setMedInput("");
+    setResult(null);
+    setError(null);
   };
 
   const hasOptionalFilled =
@@ -281,475 +298,501 @@ function AssessWorkspace() {
     draft.heart_rate !== "" ||
     draft.spo2 !== "";
 
-  const inputCls =
-    "w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400";
+  const touched = Boolean(activeDemoId || draft.chief_complaint || result);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="container page">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Assessment
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Enter symptoms below to see possible causes, urgency level, and medicine warnings.
+          <p className="eyebrow mb-3">Assessment</p>
+          <h1 className="h1">Describe what is happening</h1>
+          <p className="lede mt-2 max-w-[52ch]">
+            Three fields are enough to start. Everything else is optional and only sharpens the
+            ranking.
           </p>
         </div>
-        {(activeDemoId || draft.chief_complaint || result) && (
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(EMPTY_DRAFT);
-              setActiveDemoId(null);
-              setMedInput("");
-              setResult(null);
-              setError(null);
-            }}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg text-xs font-medium text-slate-700 border border-slate-300 bg-white hover:bg-slate-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Clear
+        {touched && (
+          <button type="button" onClick={resetAll} className="btn btn-secondary btn-sm">
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start over
           </button>
         )}
       </div>
 
-      {/* Main Intake Form — only essential fields visible by default */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-6"
-      >
-        {activeDemoId && (
-          <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-3.5 py-2.5">
-            Loaded example:{" "}
-            <strong>{DEMO_CASES.find((d) => d.case_id === activeDemoId)?.short_label}</strong>. Select{" "}
-            <strong>Get assessment</strong> below to view the report.
-          </p>
-        )}
+      <div className="split">
+        <div className="split-main">
+          <form onSubmit={handleSubmit} className="card" noValidate>
+            {activeDemoId && (
+              <div className="form-section" style={{ background: "var(--teal-soft)" }}>
+                <p className="text-sm" style={{ color: "var(--teal-dark)" }}>
+                  Loaded the sample case{" "}
+                  <strong>{SAMPLE_LABELS[activeDemoId] ?? activeDemoId}</strong>. Edit anything, then
+                  run the assessment.
+                </p>
+              </div>
+            )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="patient-age" className="block text-sm font-medium text-slate-800 mb-1">
-              Age (years) *
-            </label>
-            <input
-              id="patient-age"
-              type="number"
-              min={0}
-              max={120}
-              required
-              placeholder="e.g., 45"
-              value={draft.age}
-              onChange={(e) =>
-                setDraft((p) => ({
-                  ...p,
-                  age: e.target.value === "" ? "" : Number(e.target.value),
-                }))
-              }
-              className={inputCls}
-            />
-          </div>
-          <div>
-            <label htmlFor="patient-sex" className="block text-sm font-medium text-slate-800 mb-1">
-              Sex *
-            </label>
-            <select
-              id="patient-sex"
-              value={draft.gender}
-              onChange={(e) => setDraft((p) => ({ ...p, gender: e.target.value as Gender }))}
-              className={inputCls}
-            >
-              <option value="female">Female</option>
-              <option value="male">Male</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="chief-complaint" className="block text-sm font-medium text-slate-800 mb-1">
-            Main concern *
-          </label>
-          <input
-            id="chief-complaint"
-            type="text"
-            required
-            minLength={3}
-            placeholder="e.g., Sudden weakness on left side and slurred speech"
-            value={draft.chief_complaint}
-            onChange={(e) => setDraft((p) => ({ ...p, chief_complaint: e.target.value }))}
-            className={inputCls}
-          />
-          <p className="mt-1 text-xs text-slate-600">One sentence summarizing the main problem.</p>
-        </div>
-
-        <div>
-          <label htmlFor="hpi" className="block text-sm font-medium text-slate-800 mb-1">
-            What happened *
-          </label>
-          <textarea
-            id="hpi"
-            required
-            rows={3}
-            minLength={5}
-            placeholder="When did it start, and how has it changed?"
-            value={draft.history_present_illness}
-            onChange={(e) =>
-              setDraft((p) => ({ ...p, history_present_illness: e.target.value }))
-            }
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-          />
-          <p className="mt-1 text-xs text-slate-600">Text is automatically checked for safety.</p>
-        </div>
-
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium text-slate-800">
-              Symptoms ({draft.symptoms.length}) *
-            </span>
-            <button
-              type="button"
-              onClick={addSymptom}
-              className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg text-xs font-semibold text-teal-900 bg-teal-50 border border-teal-200 hover:bg-teal-100"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add another
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {draft.symptoms.map((sym, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 items-end"
-              >
-                <div className="sm:col-span-6">
-                  <label htmlFor={`sym-name-${idx}`} className="block text-xs font-medium text-slate-700 mb-1">
-                    Symptom
+            <div className="form-section">
+              <div className="form-section-head">
+                <span className="form-section-num">01</span>
+                <h2 className="h2">About you</h2>
+              </div>
+              <div className="field-row field-row-2">
+                <div>
+                  <label htmlFor="patient-age" className="field-label">
+                    Age in years <span className="req">*</span>
                   </label>
                   <input
-                    id={`sym-name-${idx}`}
-                    type="text"
-                    required
-                    placeholder="e.g., resting tremor"
-                    value={sym.name}
-                    onChange={(e) => updateSymptom(idx, { name: e.target.value })}
-                    className={inputCls}
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <label htmlFor={`sym-sev-${idx}`} className="block text-xs font-medium text-slate-700 mb-1">
-                    Strength
-                  </label>
-                  <select
-                    id={`sym-sev-${idx}`}
-                    value={sym.severity}
-                    onChange={(e) =>
-                      updateSymptom(idx, { severity: e.target.value as Severity })
-                    }
-                    className={inputCls}
-                  >
-                    <option value="mild">Mild</option>
-                    <option value="moderate">Moderate</option>
-                    <option value="severe">Severe</option>
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor={`sym-days-${idx}`} className="block text-xs font-medium text-slate-700 mb-1">
-                    Days
-                  </label>
-                  <input
-                    id={`sym-days-${idx}`}
+                    id="patient-age"
                     type="number"
                     min={0}
-                    max={36500}
-                    placeholder="e.g., 3"
-                    value={sym.duration_days}
+                    max={120}
+                    inputMode="numeric"
+                    required
+                    placeholder="45"
+                    value={draft.age}
                     onChange={(e) =>
-                      updateSymptom(idx, {
-                        duration_days: e.target.value === "" ? "" : Number(e.target.value),
-                      })
+                      setDraft((p) => ({
+                        ...p,
+                        age: e.target.value === "" ? "" : Number(e.target.value),
+                      }))
                     }
-                    className={inputCls}
+                    className="field"
                   />
                 </div>
-                <div className="sm:col-span-1 flex justify-end">
-                  <button
-                    type="button"
-                    aria-label={`Remove symptom ${idx + 1}`}
-                    disabled={draft.symptoms.length <= 1}
-                    onClick={() => removeSymptom(idx)}
-                    className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-30"
+                <div>
+                  <label htmlFor="patient-sex" className="field-label">
+                    Sex <span className="req">*</span>
+                  </label>
+                  <select
+                    id="patient-sex"
+                    value={draft.gender}
+                    onChange={(e) => setDraft((p) => ({ ...p, gender: e.target.value as Gender }))}
+                    className="field"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <p className="field-hint">Some conditions differ by sex in how likely they are.</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        {/* Optional details collapsed cleanly */}
-        <details
-          open={hasOptionalFilled}
-          className="group rounded-lg bg-slate-50 border border-slate-200"
-        >
-          <summary className="disclosure-summary cursor-pointer px-4 py-3 text-sm font-medium text-slate-800 flex items-center justify-between">
-            <span>Optional: medicines, health history &amp; vital signs</span>
-            <ChevronDown
-              className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <div className="px-4 pb-4 pt-3 border-t border-slate-200 space-y-5">
-            {/* Medicines */}
-            <div className="space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-                <div className="flex-1">
-                  <label htmlFor="assess-med-input" className="block text-xs font-medium text-slate-700 mb-1">
-                    Medicine name (checked for conflicts automatically)
+            <div className="form-section">
+              <div className="form-section-head">
+                <span className="form-section-num">02</span>
+                <h2 className="h2">What is happening</h2>
+              </div>
+              <div className="stack-sm">
+                <div>
+                  <label htmlFor="chief-complaint" className="field-label">
+                    Main concern <span className="req">*</span>
                   </label>
                   <input
-                    id="assess-med-input"
-                    list="formulary-meds"
+                    id="chief-complaint"
                     type="text"
-                    placeholder="e.g., Warfarin, Aspirin"
-                    value={medInput}
-                    onChange={(e) => setMedInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addMedication(medInput);
-                      }
-                    }}
-                    className={inputCls}
+                    required
+                    minLength={3}
+                    placeholder="Sudden weakness on the left side and slurred speech"
+                    value={draft.chief_complaint}
+                    onChange={(e) => setDraft((p) => ({ ...p, chief_complaint: e.target.value }))}
+                    className="field"
                   />
+                  <p className="field-hint">One sentence, in your own words.</p>
                 </div>
-                <datalist id="formulary-meds">
-                  {FORMULARY_SUGGESTIONS.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-                <button
-                  type="button"
-                  onClick={() => addMedication(medInput)}
-                  className="min-h-[42px] px-4 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 shrink-0"
-                >
-                  Add
-                </button>
-              </div>
-              {draft.current_medications.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {draft.current_medications.map((med) => (
-                    <span
-                      key={med}
-                      className="inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 text-xs font-medium"
-                    >
-                      {med}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${med}`}
-                        onClick={() => removeMedication(med)}
-                        className="inline-flex items-center justify-center w-6 h-6 rounded-full hover:bg-teal-100 hover:text-rose-700"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+
+                <div>
+                  <label htmlFor="hpi" className="field-label">
+                    What happened <span className="req">*</span>
+                  </label>
+                  <textarea
+                    id="hpi"
+                    required
+                    minLength={5}
+                    rows={3}
+                    placeholder="When did it start, what were you doing, and how has it changed since?"
+                    value={draft.history_present_illness}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, history_present_illness: e.target.value }))
+                    }
+                    className="field"
+                  />
+                  <p className="field-hint">
+                    Checked for unsafe input before it reaches the reasoning engine.
+                  </p>
+                </div>
+
+                <div className="pt-2">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <span className="field-label" style={{ marginBottom: 0 }}>
+                      Symptoms <span className="req">*</span>{" "}
+                      <span className="caption">({draft.symptoms.length})</span>
                     </span>
-                  ))}
+                    <button type="button" onClick={addSymptom} className="btn btn-secondary btn-sm">
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add symptom
+                    </button>
+                  </div>
+
+                  <div className="stack-sm">
+                    {draft.symptoms.map((sym, idx) => (
+                      <div key={idx} className="symptom-row">
+                        <div>
+                          <label htmlFor={`sym-name-${idx}`} className="field-label">
+                            Symptom {idx + 1}
+                          </label>
+                          <input
+                            id={`sym-name-${idx}`}
+                            type="text"
+                            required
+                            placeholder="resting tremor"
+                            value={sym.name}
+                            onChange={(e) => updateSymptom(idx, { name: e.target.value })}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <span className="field-label" id={`sym-sev-label-${idx}`}>
+                            Strength
+                          </span>
+                          <div className="seg" role="group" aria-labelledby={`sym-sev-label-${idx}`}>
+                            {SEVERITY_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                aria-pressed={sym.severity === opt.value}
+                                onClick={() => updateSymptom(idx, { severity: opt.value })}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <label htmlFor={`sym-days-${idx}`} className="field-label">
+                            Days
+                          </label>
+                          <input
+                            id={`sym-days-${idx}`}
+                            type="number"
+                            min={0}
+                            max={36500}
+                            inputMode="numeric"
+                            placeholder="3"
+                            value={sym.duration_days}
+                            onChange={(e) =>
+                              updateSymptom(idx, {
+                                duration_days: e.target.value === "" ? "" : Number(e.target.value),
+                              })
+                            }
+                            className="field"
+                          />
+                        </div>
+                        <div className="flex md:justify-end">
+                          <button
+                            type="button"
+                            aria-label={`Remove symptom ${idx + 1}`}
+                            disabled={draft.symptoms.length <= 1}
+                            onClick={() => removeSymptom(idx)}
+                            className="btn btn-ghost btn-sm"
+                            style={{ minHeight: 40, width: 40 }}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <details className="disclosure form-section" open={hasOptionalFilled}>
+              <summary className="flex items-center justify-between gap-3">
+                <span>
+                  <span className="form-section-num">03</span>{" "}
+                  <span className="h3">Optional details</span>
+                  <span className="caption block mt-1">
+                    Medicines, past conditions and vital signs. Each one can change the ranking.
+                  </span>
+                </span>
+                <ChevronDown className="chev h-4 w-4 shrink-0" aria-hidden="true" />
+              </summary>
+
+              <div className="stack mt-5" style={{ gap: 20 }}>
+                <div>
+                  <label htmlFor="assess-med-input" className="field-label">
+                    Medicines you take
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="assess-med-input"
+                      list="formulary-meds"
+                      type="text"
+                      placeholder="Warfarin"
+                      value={medInput}
+                      onChange={(e) => setMedInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addMedication(medInput);
+                        }
+                      }}
+                      className="field"
+                    />
+                    <datalist id="formulary-meds">
+                      {FORMULARY_SUGGESTIONS.map((m) => (
+                        <option key={m} value={m} />
+                      ))}
+                    </datalist>
+                    <button
+                      type="button"
+                      onClick={() => addMedication(medInput)}
+                      className="btn btn-secondary shrink-0"
+                    >
+                      Add
+                    </button>
+                  </div>
+                  {draft.current_medications.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {draft.current_medications.map((med) => (
+                        <span key={med} className="chip chip-teal">
+                          {med}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${med}`}
+                            onClick={() => removeMedication(med)}
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="field-hint">
+                      Each pair is checked against the 14-interaction table as you add them.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="pmh" className="field-label">
+                    Past conditions
+                  </label>
+                  <input
+                    id="pmh"
+                    type="text"
+                    placeholder="High blood pressure, atrial fibrillation"
+                    value={draft.medical_history_text}
+                    onChange={(e) =>
+                      setDraft((p) => ({ ...p, medical_history_text: e.target.value }))
+                    }
+                    className="field"
+                  />
+                  <p className="field-hint">Separate with commas.</p>
+                </div>
+
+                <div>
+                  <span className="field-label">Vital signs, if you have them</span>
+                  <div className="field-row field-row-4">
+                    <div>
+                      <label htmlFor="bp-sys" className="caption">
+                        BP top (systolic)
+                      </label>
+                      <input
+                        id="bp-sys"
+                        type="number"
+                        min={40}
+                        max={300}
+                        inputMode="numeric"
+                        placeholder="120"
+                        value={draft.bp_systolic}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            bp_systolic: e.target.value === "" ? "" : Number(e.target.value),
+                          }))
+                        }
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="bp-dia" className="caption">
+                        BP bottom (diastolic)
+                      </label>
+                      <input
+                        id="bp-dia"
+                        type="number"
+                        min={20}
+                        max={200}
+                        inputMode="numeric"
+                        placeholder="80"
+                        value={draft.bp_diastolic}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            bp_diastolic: e.target.value === "" ? "" : Number(e.target.value),
+                          }))
+                        }
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="hr" className="caption">
+                        Heart rate (bpm)
+                      </label>
+                      <input
+                        id="hr"
+                        type="number"
+                        min={20}
+                        max={260}
+                        inputMode="numeric"
+                        placeholder="72"
+                        value={draft.heart_rate}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            heart_rate: e.target.value === "" ? "" : Number(e.target.value),
+                          }))
+                        }
+                        className="field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="spo2" className="caption">
+                        Oxygen (%)
+                      </label>
+                      <input
+                        id="spo2"
+                        type="number"
+                        min={40}
+                        max={100}
+                        inputMode="numeric"
+                        placeholder="98"
+                        value={draft.spo2}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            spo2: e.target.value === "" ? "" : Number(e.target.value),
+                          }))
+                        }
+                        className="field"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div className="form-section" style={{ background: "var(--surface-2)" }}>
+              {error && (
+                <div role="alert" className="notice notice-danger mb-4">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{error}</span>
                 </div>
               )}
-            </div>
 
-            {/* Past conditions */}
-            <div>
-              <label htmlFor="pmh" className="block text-xs font-medium text-slate-700 mb-1">
-                Past health conditions (separated by commas)
-              </label>
-              <input
-                id="pmh"
-                type="text"
-                placeholder="e.g., High blood pressure, atrial fibrillation"
-                value={draft.medical_history_text}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, medical_history_text: e.target.value }))
-                }
-                className={inputCls}
-              />
-            </div>
-
-            {/* Vital signs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label htmlFor="bp-sys" className="block text-xs font-medium text-slate-700 mb-1">
-                  Top BP (systolic)
-                </label>
-                <input
-                  id="bp-sys"
-                  type="number"
-                  min={40}
-                  max={300}
-                  placeholder="120"
-                  value={draft.bp_systolic}
-                  onChange={(e) =>
-                    setDraft((p) => ({
-                      ...p,
-                      bp_systolic: e.target.value === "" ? "" : Number(e.target.value),
-                    }))
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label htmlFor="bp-dia" className="block text-xs font-medium text-slate-700 mb-1">
-                  Bottom BP (diastolic)
-                </label>
-                <input
-                  id="bp-dia"
-                  type="number"
-                  min={20}
-                  max={200}
-                  placeholder="80"
-                  value={draft.bp_diastolic}
-                  onChange={(e) =>
-                    setDraft((p) => ({
-                      ...p,
-                      bp_diastolic: e.target.value === "" ? "" : Number(e.target.value),
-                    }))
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label htmlFor="hr" className="block text-xs font-medium text-slate-700 mb-1">
-                  Heart rate (bpm)
-                </label>
-                <input
-                  id="hr"
-                  type="number"
-                  min={20}
-                  max={260}
-                  placeholder="72"
-                  value={draft.heart_rate}
-                  onChange={(e) =>
-                    setDraft((p) => ({
-                      ...p,
-                      heart_rate: e.target.value === "" ? "" : Number(e.target.value),
-                    }))
-                  }
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label htmlFor="spo2" className="block text-xs font-medium text-slate-700 mb-1">
-                  Oxygen (%)
-                </label>
-                <input
-                  id="spo2"
-                  type="number"
-                  min={40}
-                  max={100}
-                  placeholder="98"
-                  value={draft.spo2}
-                  onChange={(e) =>
-                    setDraft((p) => ({
-                      ...p,
-                      spo2: e.target.value === "" ? "" : Number(e.target.value),
-                    }))
-                  }
-                  className={inputCls}
-                />
-              </div>
-            </div>
-          </div>
-        </details>
-
-        {error && (
-          <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-900">
-            {error}
-          </div>
-        )}
-
-        <div className="space-y-2 pt-1">
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-60 transition-colors shadow-sm"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Reviewing...
-              </>
-            ) : (
-              <>
-                <Activity className="h-4 w-4" aria-hidden="true" />
-                Get assessment
-              </>
-            )}
-          </button>
-          <p className="text-xs text-slate-600">
-            Does not diagnose or replace a clinician. Confidence stops at 85%.
-          </p>
-          <p className="text-xs text-slate-600">
-            {aiEnabled && sessionGeminiKey.trim() ? (
-              <>
-                <strong className="text-teal-900">AI enhancement is on:</strong> entered case text will be sent to Google Gemini.{" "}
-                <Link href="/settings" className="text-teal-800 underline underline-offset-2">
-                  Change AI settings
-                </Link>
-              </>
-            ) : (
-              <>
-                Using built-in rule-based analysis.{" "}
-                <Link href="/settings" className="text-teal-800 underline underline-offset-2">
-                  AI enhancement (optional)
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
-      </form>
-
-      {/* Optional sample picker collapsed cleanly below the form */}
-      <details className="group border-t border-slate-200 pt-4">
-        <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
-          <span>Use a sample case</span>
-          <ChevronDown
-            className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
-        </summary>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {DEMO_CASES.map((c) => {
-            const active = activeDemoId === c.case_id;
-            return (
-              <button
-                key={c.case_id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => loadDemo(c.case_id)}
-                className={`inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  active
-                    ? "bg-teal-700 text-white border-teal-700"
-                    : "bg-white text-slate-800 border-slate-200 hover:border-teal-400"
-                }`}
-              >
-                <span>{c.short_label}</span>
-                {!active && (
-                  <TriageBadge level={c.triage_hint} className="text-[10px] py-0 px-1.5" />
+              <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full sm:w-auto">
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 spin" aria-hidden="true" /> Reading the notes...
+                  </>
+                ) : (
+                  <>
+                    <Activity className="h-4 w-4" aria-hidden="true" /> Get the assessment
+                  </>
                 )}
               </button>
-            );
-          })}
-        </div>
-      </details>
 
-      {result && (
-        <div ref={reportRef} className="scroll-mt-20">
-          <DiagnosisResultsPanel
-            result={result}
-            onSaveCase={saveCurrentCase}
-            isSaved={savedCaseIds.has(result.case_id)}
-          />
+              <p className="field-hint mt-3" style={{ maxWidth: "52ch" }}>
+                This does not diagnose and does not replace a clinician. Confidence is capped at 85%.{" "}
+                {aiEnabled && sessionGeminiKey.trim() ? (
+                  <>
+                    <strong style={{ color: "var(--teal-dark)" }}>AI enhancement is on</strong> for
+                    this session, so your text is also sent to Google Gemini.{" "}
+                    <Link href="/settings" className="link">
+                      Change
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Running on the built-in rule engine.{" "}
+                    <Link href="/settings" className="link">
+                      Add an AI key
+                    </Link>
+                  </>
+                )}
+              </p>
+            </div>
+          </form>
+
+          {loading && (
+            <div className="card card-pad mt-6" aria-live="polite">
+              <div className="skeleton h-4 w-40 mb-3" />
+              <div className="skeleton h-3 w-full mb-2" />
+              <div className="skeleton h-3 w-11/12 mb-2" />
+              <div className="skeleton h-3 w-9/12" />
+            </div>
+          )}
+
+          {result && (
+            <div ref={reportRef} className="mt-8 scroll-mt-24">
+              <DiagnosisResultsPanel
+                result={result}
+                onSaveCase={saveCurrentCase}
+                isSaved={savedCaseIds.has(result.case_id)}
+              />
+            </div>
+          )}
         </div>
-      )}
+
+        <aside className="rail">
+          <div className="card card-pad">
+            <h2 className="h3 mb-3">What you get back</h2>
+            <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+              <li>Up to three explanations, ranked, with the score for each.</li>
+              <li>The exact clues from your words that pushed a condition up.</li>
+              <li>A clear urgency level and the warning signs behind it.</li>
+              <li>Medicine conflicts, if any, with the reason for each.</li>
+              <li>Tests a clinician may consider, in plain words.</li>
+            </ul>
+          </div>
+
+          <div className="notice notice-danger">
+            <div>
+              <strong>Emergency signs.</strong> Sudden weakness, a drooping face, slurred speech, a
+              first seizure or losing consciousness: call emergency services now, before using this
+              page.
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head">
+              <h2 className="h3">Sample cases</h2>
+              <span className="caption">{DEMO_CASES.length}</span>
+            </div>
+            <div className="p-2">
+              {DEMO_CASES.map((c) => {
+                const active = activeDemoId === c.case_id;
+                return (
+                  <button
+                    key={c.case_id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => loadDemo(c.case_id)}
+                    className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-[var(--surface-2)]"
+                    style={active ? { background: "var(--teal-soft)" } : undefined}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium">{SAMPLE_LABELS[c.case_id] ?? c.short_label}</span>
+                      <TriageBadge level={c.triage_hint} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -758,7 +801,10 @@ export default function AssessPage() {
   return (
     <Suspense
       fallback={
-        <div className="text-sm text-slate-600 py-8">Loading assessment form...</div>
+        <div className="container page">
+          <div className="skeleton h-8 w-64 mb-4" />
+          <div className="skeleton h-4 w-96" />
+        </div>
       }
     >
       <AssessWorkspace />

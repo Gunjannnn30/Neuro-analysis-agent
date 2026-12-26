@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
@@ -16,9 +16,30 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NeuroAnalysis — Symptom, Medicine & Image Quality Checker",
+  title: "NeuroAnalysis — symptoms, medicines and image quality, in plain words",
   description:
-    "Enter symptoms to see possible explanations, urgent warning signs, and medicine-combination risks. Educational tool only — does not diagnose, read MRI/CT scans, or replace a clinician.",
+    "Describe symptoms and see possible explanations, urgent warning signs and medicine-combination risks, with the reasoning shown. Educational tool only: it does not diagnose, does not read MRI or CT scans, and does not replace a clinician.",
+  applicationName: "NeuroAnalysis",
+  authors: [{ name: "Gunjan Jain", url: "https://github.com/Gunjannnn30" }],
+  keywords: [
+    "neurology",
+    "differential diagnosis",
+    "symptom checker",
+    "drug interactions",
+    "clinical decision support",
+  ],
+  openGraph: {
+    title: "NeuroAnalysis — a second opinion you can read",
+    description:
+      "Possible explanations, urgent signs and medicine conflicts, with the reasoning shown. Educational tool, not a medical device.",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0a1220",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -28,7 +49,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans min-h-screen bg-[#f6f8fa] text-slate-900">
+      <body>
         <AppShell>{children}</AppShell>
       </body>
     </html>

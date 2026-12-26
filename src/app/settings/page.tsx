@@ -76,23 +76,24 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="container page page-narrow stack">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <p className="eyebrow mb-3">Settings</p>
+          <h1 className="h1">
             AI enhancement (optional)
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="lede mt-2">
             Without a key, the built-in rule-based analysis still works completely. Adding your own Google Gemini key is completely optional.
           </p>
         </div>
         <span
           className={
             enabled && hasKey
-              ? "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200 shrink-0"
+              ? "badge badge-routine shrink-0"
               : testStatus === "error"
-                ? "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200 shrink-0"
-                : "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0"
+                ? "badge badge-emergency shrink-0"
+                : "badge badge-neutral shrink-0"
           }
         >
           {enabled && hasKey
@@ -106,8 +107,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Consent & Session-Only Privacy Notice */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 space-y-1.5 leading-relaxed">
-        <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+      <div className="card card-pad stack-sm">
+        <p className="h3 flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-teal-700 shrink-0" aria-hidden="true" />
           Privacy &amp; consent
         </p>
@@ -120,7 +121,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Key Configuration Form */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-5">
+      <div className="card bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-5">
         <div>
           <label htmlFor="gemini-key-input" className="block text-sm font-medium text-slate-800 mb-1.5">
             Google Gemini API key
@@ -134,14 +135,14 @@ export default function SettingsPage() {
               placeholder="Paste your key for this session only"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="flex-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400"
+              className="field flex-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400"
             />
             <button
               type="button"
               aria-label={showKey ? "Hide API key" : "Show API key"}
               aria-pressed={showKey}
               onClick={() => setShowKey((prev) => !prev)}
-              className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+              className="btn btn-secondary inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
             >
               {showKey ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -187,7 +188,7 @@ export default function SettingsPage() {
             type="button"
             disabled={!hasKey || testStatus === "testing"}
             onClick={() => void handleTest()}
-            className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-50"
+            className="btn btn-primary inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-50"
           >
             {testStatus === "testing" && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -202,7 +203,7 @@ export default function SettingsPage() {
               clearKey();
               setShowKey(false);
             }}
-            className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-rose-50 hover:text-rose-800 hover:border-rose-200 disabled:opacity-40"
+            className="btn btn-secondary inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-rose-50 hover:text-rose-800 hover:border-rose-200 disabled:opacity-40"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             Clear key
@@ -241,7 +242,7 @@ export default function SettingsPage() {
       </p>
 
       {/* Developer Server-Side Env Instructions */}
-      <details className="group border-t border-slate-200 pt-4">
+      <details className="disclosure border-t pt-4">
         <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
           <span>For developers: server-side GEMINI_API_KEY setup</span>
           <ChevronDown

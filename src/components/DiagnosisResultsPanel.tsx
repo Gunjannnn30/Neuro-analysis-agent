@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Copy,
   Download,
   Info,
@@ -20,16 +19,6 @@ import {
   Printer,
   ShieldCheck,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
-  Cell,
-} from "recharts";
 import type { DiagnosisResponse } from "@/lib/types";
 import { SeverityBadge, TriageBadge } from "./Badge";
 import { downloadJsonFile, formatPercent } from "@/lib/utils";
@@ -40,32 +29,36 @@ interface Props {
   isSaved?: boolean;
 }
 
-const TRIAGE_EXPLANATION = {
+const TRIAGE_COPY = {
   emergency:
-    "Urgent warning signs detected. Seek immediate emergency care before anything else.",
+    "Warning signs in these notes point to a time-critical problem. Get emergency care now rather than reading further.",
   urgent:
-    "Should be evaluated promptly by a doctor or neurologist to rule out serious causes.",
+    "Nothing here says call an ambulance, but this should be looked at by a doctor or neurologist soon.",
   routine:
-    "No immediate emergency signs found in these notes. Discuss with a doctor at a routine visit.",
+    "No emergency signs were found in these notes. Take this to a routine appointment.",
 };
 
 export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
   const [expandedIdx, setExpandedIdx] = useState<number>(0);
   const [copied, setCopied] = useState(false);
 
+  const top = result.diagnosis[0];
+  const maxConfidencePct = Math.round((result.confidence / 0.85) * 100);
+
   const handleCopySummary = async () => {
-    const top = result.diagnosis[0];
     const text = [
-      `NeuroAnalysis Summary (${result.case_id})`,
-      `Urgency (triage): ${result.triage_level.toUpperCase()}`,
-      `Overall confidence: ${formatPercent(result.confidence, 0)} (max 85%)`,
+      `NeuroAnalysis summary (${result.case_id})`,
+      `Urgency: ${result.triage_level.toUpperCase()}`,
+      `Overall confidence: ${formatPercent(result.confidence, 0)} (ceiling 85%)`,
       top ? `Top possibility: ${top.condition} (${top.icd10})` : "",
       result.red_flags.length > 0
         ? `Warning signs: ${result.red_flags.map((f) => f.title).join("; ")}`
         : "",
       result.drug_interactions.length > 0
-        ? `Medicine conflicts: ${result.drug_interactions.map((d) => `${d.drug1} + ${d.drug2} (${d.severity})`).join("; ")}`
-        : "Medicine conflicts: None matched in 14-pair checklist.",
+        ? `Medicine conflicts: ${result.drug_interactions
+            .map((d) => `${d.drug1} + ${d.drug2} (${d.severity})`)
+            .join("; ")}`
+        : "Medicine conflicts: none matched in the 14-pair checklist.",
       `Disclaimer: ${result.disclaimer}`,
     ]
       .filter(Boolean)
@@ -76,58 +69,33 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard unavailable in restricted contexts
+      /* clipboard blocked */
     }
   };
-
-  const shortLabel = (condition: string): string => {
-    const clean = condition.split("(")[0].trim();
-    const map: [string, string][] = [
-      ["Acute Ischemic Stroke", "Acute Ischemic Stroke"],
-      ["Type 3 Hemiplegic Migraine", "Hemiplegic Migraine"],
-      ["Chronic Migraine", "Chronic Migraine"],
-      ["Generalized Tonic-Clonic Seizures", "Generalized Seizures"],
-      ["Relapsing-Remitting Multiple Sclerosis", "Multiple Sclerosis"],
-      ["Early-Stage Parkinson", "Parkinson's Disease"],
-      ["Cognitive Impairment", "Cognitive / Alzheimer's"],
-      ["Peripheral Neuropathic", "Neuropathic Pain"],
-    ];
-    for (const [needle, label] of map) {
-      if (clean.includes(needle)) return label;
-    }
-    return clean.length > 22 ? `${clean.slice(0, 21)}…` : clean;
-  };
-
-  const chartData = result.diagnosis.map((d, i) => ({
-    name: `#${i + 1} ${shortLabel(d.condition)}`,
-    fullCondition: d.condition,
-    percent: Math.round(d.confidence * 100),
-    icd10: d.icd10,
-  }));
-
-  const barColors = ["#0f766e", "#0284c7", "#64748b"];
 
   return (
-    <div className="space-y-6 overflow-x-hidden" aria-live="polite">
-      {/* Clean print-only header */}
-      <div className="hidden print:block border-b border-slate-300 pb-3 mb-4">
-        <div className="text-lg font-bold text-slate-900">NeuroAnalysis — Educational Assessment Summary</div>
-        <div className="text-xs text-slate-600 mt-0.5">{result.disclaimer}</div>
+    <div className="stack" aria-live="polite">
+      <div className="hidden print:block">
+        <div className="h2">NeuroAnalysis — educational assessment summary</div>
+        <p className="caption">{result.disclaimer}</p>
       </div>
 
-      {/* Summary Header Card */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* Summary */}
+      <section className="card">
+        <div className="card-head">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl font-semibold text-slate-900">
-                Assessment Summary
+            <p className="eyebrow mb-1">Report</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="h1" style={{ fontSize: "1.5rem" }}>
+                Assessment summary
               </h2>
               <TriageBadge level={result.triage_level} />
             </div>
-            <p className="text-xs text-slate-600 mt-1.5">
-              Created {new Date(result.timestamp).toLocaleString()} · Reference ID{" "}
-              <span className="font-mono text-slate-800">{result.case_id}</span>
+            <p className="caption mt-1">
+              {new Date(result.timestamp).toLocaleString()} · reference{" "}
+              <span className="mono" style={{ color: "var(--text-2)" }}>
+                {result.case_id}
+              </span>
             </p>
           </div>
 
@@ -137,7 +105,7 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
                 type="button"
                 onClick={onSaveCase}
                 disabled={isSaved}
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-xs font-semibold border border-teal-200 bg-teal-50 text-teal-900 hover:bg-teal-100 disabled:opacity-75 disabled:cursor-default transition-colors"
+                className="btn btn-secondary btn-sm"
               >
                 {isSaved ? (
                   <>
@@ -145,464 +113,360 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
                   </>
                 ) : (
                   <>
-                    <BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Save to history
+                    <BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Save
                   </>
                 )}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void handleCopySummary()}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition-colors"
-            >
+            <button type="button" onClick={() => void handleCopySummary()} className="btn btn-secondary btn-sm">
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Copied
+                  <Check className="h-4 w-4" aria-hidden="true" /> Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" aria-hidden="true" /> Copy summary
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Copy
                 </>
               )}
             </button>
             <button
               type="button"
               onClick={() => downloadJsonFile(`${result.case_id}.json`, result)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition-colors"
+              className="btn btn-secondary btn-sm"
             >
-              <Download className="h-4 w-4" aria-hidden="true" /> Download JSON
+              <Download className="h-4 w-4" aria-hidden="true" /> JSON
             </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition-colors"
-            >
+            <button type="button" onClick={() => window.print()} className="btn btn-secondary btn-sm">
               <Printer className="h-4 w-4" aria-hidden="true" /> Print
             </button>
           </div>
         </div>
 
-        {/* Plain-English summary of triage & confidence */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5">
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-4">
-            <div className="text-xs font-semibold text-slate-700 mb-1">
-              Urgency level (triage):{" "}
-              <span className="capitalize text-slate-900">{result.triage_level}</span>
+        <div className={`triage-band ${result.triage_level}`} style={{ borderRadius: 0, border: 0 }}>
+          <div className="flex-1 min-w-[240px]">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="caption">Urgency</span>
+              <span className="mono text-sm font-semibold capitalize">{result.triage_level}</span>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {TRIAGE_EXPLANATION[result.triage_level]}
+            <p className="text-sm" style={{ color: "var(--text-2)", maxWidth: "58ch" }}>
+              {TRIAGE_COPY[result.triage_level]}
             </p>
           </div>
-
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-4">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold text-slate-700">
-                Overall confidence score
-              </span>
-              <span className="text-sm font-bold text-slate-900 tabular-nums">
-                {formatPercent(result.confidence, 0)} of 85% max
-              </span>
+          <div className="w-full sm:w-64">
+            <div className="flex items-baseline justify-between mb-1.5">
+              <span className="caption">Overall confidence</span>
+              <span className="mono text-sm font-semibold">{formatPercent(result.confidence, 0)}</span>
             </div>
             <div
-              className="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden"
+              className={`meter ${result.triage_level}`}
               role="progressbar"
               aria-valuenow={Math.round(result.confidence * 100)}
               aria-valuemin={0}
               aria-valuemax={85}
-              aria-label="Overall confidence score capped at 85 percent"
+              aria-label="Overall confidence, capped at 85 percent"
             >
-              <div
-                className="h-full bg-teal-700 rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(100, (result.confidence / 0.85) * 100)}%` }}
-              />
+              <span style={{ width: `${maxConfidencePct}%` }} />
             </div>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              Capped at <strong>85%</strong> so software never claims certainty without a doctor&apos;s exam.
+            <p className="caption mt-1.5">
+              {maxConfidencePct}% of the 85% ceiling. Software never claims certainty without an
+              examination.
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Safe fallback notice when optional Gemini failed or rejected the key */}
       {result.ai_notice && (
-        <div
-          role="status"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5"
-        >
-          <AlertTriangle className="h-4 w-4 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="notice notice-warn" role="status">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{result.ai_notice}</span>
         </div>
       )}
 
-      {/* Red Flag Emergency Alerts — ALWAYS prominent */}
+      {/* Warning signs first when they exist */}
       {result.red_flags.length > 0 && (
-        <div className="space-y-3" role="alert">
-          <h3 className="text-sm font-semibold text-slate-900">
-            Important warning signs ({result.red_flags.length})
-          </h3>
-          {result.red_flags.map((flag) => (
-            <div
-              key={flag.code}
-              className={
-                flag.severity === "critical"
-                  ? "rounded-xl border border-rose-300 bg-rose-50 p-4 flex items-start gap-3"
-                  : "rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3"
-              }
-            >
-              {flag.severity === "critical" ? (
-                <AlertOctagon className="h-5 w-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="h-5 w-5 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
-              )}
-              <div className="text-sm">
-                <div
-                  className={
-                    flag.severity === "critical"
-                      ? "font-semibold text-rose-950"
-                      : "font-semibold text-amber-950"
-                  }
-                >
-                  {flag.title}
-                </div>
-                <p
-                  className={
-                    flag.severity === "critical"
-                      ? "text-rose-900 mt-0.5 text-xs leading-relaxed"
-                      : "text-amber-900 mt-0.5 text-xs leading-relaxed"
-                  }
-                >
-                  {flag.detail}
-                </p>
-                <p
-                  className={
-                    flag.severity === "critical"
-                      ? "text-xs font-semibold text-rose-950 mt-1.5"
-                      : "text-xs font-semibold text-amber-950 mt-1.5"
-                  }
-                >
-                  What to do: {flag.action}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Differential Diagnosis Ranking + Visual Chart */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="mb-4">
-          <h3 className="text-base font-semibold text-slate-900">
-            Top 3 possible causes (differential diagnosis)
-          </h3>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed flex items-start gap-1.5">
-            <Info className="h-3.5 w-3.5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              A <strong>differential diagnosis (DDx)</strong> is a shortlist of plausible conditions to discuss with a doctor. Select any row below to read why it matched.
-            </span>
-          </p>
-        </div>
-
-        {/* Mobile-friendly bar comparison (zero cramped SVG axes on narrow screens) */}
-        <div className="sm:hidden mb-5 rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-3">
-          {chartData.map((entry, idx) => (
-            <div key={entry.icd10} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-medium text-slate-800 truncate">{entry.name}</span>
-                <span className="font-bold text-slate-900 tabular-nums shrink-0">
-                  {entry.percent}%
-                </span>
-              </div>
-              <div className="relative h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${entry.percent}%`,
-                    backgroundColor: barColors[idx] ?? "#64748b",
-                  }}
-                />
-                <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-rose-700"
-                  style={{ left: "85%" }}
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-          ))}
-          <p className="text-[11px] text-rose-800 font-medium pt-0.5">
-            Red marker indicates the 85% maximum confidence ceiling.
-          </p>
-        </div>
-
-        {/* Desktop Confidence Comparison Chart */}
-        <div className="hidden sm:block h-52 w-full mb-5 rounded-lg bg-slate-50 border border-slate-200 p-3">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} layout="vertical" margin={{ left: 6, right: 36, top: 24, bottom: 4 }}>
-              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "#475569" }} unit="%" />
-              <YAxis type="category" dataKey="name" width={185} tick={{ fontSize: 11, fill: "#1e293b" }} />
-              <Tooltip
-                formatter={(val: number, _name, item) => [
-                  `${val}% (max 85%)`,
-                  item?.payload?.fullCondition ?? "Confidence",
-                ]}
-                contentStyle={{
-                  fontSize: "12px",
-                  borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                }}
-              />
-              <ReferenceLine
-                x={85}
-                stroke="#be123c"
-                strokeDasharray="4 4"
-                label={{
-                  value: "85% Max",
-                  position: "top",
-                  offset: 6,
-                  fontSize: 11,
-                  fill: "#9f1239",
-                  fontWeight: 600,
-                }}
-              />
-              <Bar dataKey="percent" radius={[0, 6, 6, 0]} barSize={22}>
-                {chartData.map((entry, idx) => (
-                  <Cell key={entry.icd10} fill={barColors[idx] ?? "#64748b"} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Expandable DDx Cards */}
-        <div className="space-y-3">
-          {result.diagnosis.map((dx, idx) => {
-            const isOpen = expandedIdx === idx;
+        <section className="stack-sm" role="alert">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="h2">Warning signs found ({result.red_flags.length})</h3>
+            <span className="caption">Read this before the list of causes</span>
+          </div>
+          {result.red_flags.map((flag) => {
+            const critical = flag.severity === "critical";
             return (
               <div
-                key={dx.icd10 + idx}
-                className="rounded-lg border border-slate-200 overflow-hidden"
+                key={flag.code}
+                className={`notice ${critical ? "notice-danger" : "notice-warn"}`}
+                style={{ padding: "18px 20px" }}
               >
+                {critical ? (
+                  <AlertOctagon className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+                )}
+                <div>
+                  <div className="font-semibold" style={{ fontSize: "0.95rem" }}>
+                    {flag.title}
+                  </div>
+                  <p className="text-sm mt-1">{flag.detail}</p>
+                  <p className="text-sm mt-2 font-semibold">What to do: {flag.action}</p>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Causes */}
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h3 className="h2">Possible causes</h3>
+            <p className="caption mt-1" style={{ maxWidth: "60ch" }}>
+              A differential diagnosis is a shortlist to discuss with a clinician. Open a row to see
+              the clues that matched your words and the tests that may follow.
+            </p>
+          </div>
+          <span className="caption">max 3</span>
+        </div>
+
+        <div className="card-section">
+          {result.diagnosis.map((dx, idx) => {
+            const open = expandedIdx === idx;
+            const pct = Math.round(dx.confidence * 100);
+            return (
+              <div key={dx.icd10 + idx} className="cause">
                 <button
                   type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setExpandedIdx(isOpen ? -1 : idx)}
-                  className="w-full px-4 py-3.5 min-h-[56px] bg-white hover:bg-slate-50 flex items-center justify-between gap-3 text-left"
+                  aria-expanded={open}
+                  aria-controls={`cause-body-${idx}`}
+                  onClick={() => setExpandedIdx(open ? -1 : idx)}
+                  className="cause-toggle"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 h-6 rounded-full bg-teal-50 text-teal-900 border border-teal-200 text-xs font-bold flex items-center justify-center shrink-0">
-                      {idx + 1}
+                  <span className="cause-rank">{idx + 1}</span>
+                  <span className="min-w-0">
+                    <span className="cause-name block">{dx.condition}</span>
+                    <span className="cause-sub block">
+                      ICD-10 <span className="mono">{dx.icd10}</span>
+                      {dx.matched_evidence.length > 0
+                        ? ` · ${dx.matched_evidence.length} clues matched`
+                        : ""}
                     </span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900">
-                        {dx.condition}
-                      </div>
-                      <div className="text-xs text-slate-600">
-                        Medical code: <span className="font-mono">{dx.icd10}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-900 text-xs font-bold tabular-nums">
-                      {formatPercent(dx.confidence)}
+                    <span className="preview-bar" style={{ marginTop: 8, display: "block" }}>
+                      <i style={{ width: `${Math.min(100, (pct / 85) * 100)}%` }} />
                     </span>
-                    {isOpen ? (
-                      <ChevronUp className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                    )}
-                  </div>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="cause-score">{formatPercent(dx.confidence)}</span>
+                    <ChevronDown
+                      className="chev h-4 w-4"
+                      style={{ transform: open ? "rotate(180deg)" : undefined, color: "var(--text-3)" }}
+                      aria-hidden="true"
+                    />
+                  </span>
                 </button>
 
-                {isOpen && (
-                  <div className="px-4 pb-4 pt-3 bg-slate-50 border-t border-slate-200 space-y-3 text-sm">
-                    <p className="text-slate-700 leading-relaxed">{dx.reasoning}</p>
+                {open && (
+                  <div className="cause-body" id={`cause-body-${idx}`}>
+                    <p className="text-sm mt-4" style={{ color: "var(--text-2)" }}>
+                      {dx.reasoning}
+                    </p>
 
-                    <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-1.5">
-                        Clues from your notes that matched
+                    {dx.matched_evidence.length > 0 && (
+                      <div className="mt-4">
+                        <div className="caption mb-2">Clues from your notes</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {dx.matched_evidence.map((ev) => (
+                            <span key={ev} className="clue">
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              {ev}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {dx.matched_evidence.map((ev) => (
-                          <span
-                            key={ev}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-teal-200 text-teal-900 text-xs"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5 text-teal-700 shrink-0" aria-hidden="true" />
-                            {ev}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                    )}
 
-                    <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-1.5">
-                        Tests a doctor may consider
+                    {dx.suggested_workup.length > 0 && (
+                      <div className="mt-4">
+                        <div className="caption mb-2">Tests a clinician may consider</div>
+                        <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+                          {dx.suggested_workup.map((item) => (
+                            <li key={item} className="flex gap-2">
+                              <span className="mono text-xs" style={{ color: "var(--text-3)" }}>
+                                ·
+                              </span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <ul className="space-y-1 text-xs text-slate-700 list-disc pl-5">
-                        {dx.suggested_workup.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Medication Interaction Warnings */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-            <Pill className="h-4 w-4 text-teal-700" aria-hidden="true" />
-            Medication safety check
+      {/* Medicines */}
+      <section className="card">
+        <div className="card-head">
+          <h3 className="h2 flex items-center gap-2">
+            <Pill className="h-4 w-4" aria-hidden="true" style={{ color: "var(--teal)" }} />
+            Medicine safety
           </h3>
-          <Link
-            href="/drugs"
-            className="text-xs font-semibold text-teal-800 hover:underline underline-offset-2"
-          >
-            Open full checker →
+          <Link href="/drugs" className="link text-sm">
+            Open the full checker
           </Link>
         </div>
-
-        {result.drug_interactions.length === 0 ? (
-          <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-900 flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            No conflicts found in our 14-pair neurological checklist. Always ask a pharmacist to review your complete medication list.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {result.drug_interactions.map((di) => (
-              <div
-                key={di.id}
-                className="rounded-lg border border-slate-200 p-4 bg-slate-50 space-y-2"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-slate-900">
-                    {di.drug1} + {di.drug2}
-                    <span className="text-xs font-normal text-slate-600 ml-2">
-                      (matched: {di.matched_input[0]} &amp; {di.matched_input[1]})
-                    </span>
+        <div className="card-section">
+          {result.drug_interactions.length === 0 ? (
+            <div className="notice notice-ok">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                <strong>No conflict in the 14-pair checklist.</strong> That checklist is not a full
+                formulary, so still ask a pharmacist to review everything you take together.
+              </span>
+            </div>
+          ) : (
+            <div className="stack-sm">
+              {result.drug_interactions.map((di) => (
+                <div key={di.id} className="card card-pad" style={{ boxShadow: "none" }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-semibold">
+                      {di.drug1} + {di.drug2}
+                      <span className="caption ml-2">
+                        matched {di.matched_input[0]} and {di.matched_input[1]}
+                      </span>
+                    </div>
+                    <SeverityBadge severity={di.severity} />
                   </div>
-                  <SeverityBadge severity={di.severity} />
+                  <p className="text-sm mt-2" style={{ color: "var(--text)" }}>
+                    {di.plain_explanation}
+                  </p>
+                  <p className="caption mt-2">
+                    <strong>Why it happens:</strong> {di.mechanism}
+                  </p>
                 </div>
-                <p className="text-sm text-slate-800">{di.plain_explanation}</p>
-                <p className="text-xs text-slate-600">
-                  <strong>Why it happens:</strong> {di.mechanism}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Guidelines, Risk Factors & Next Steps */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-slate-200 p-6">
-          <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2 mb-3">
-            <Lightbulb className="h-4 w-4 text-teal-700" aria-hidden="true" />
-            General care guidance
-          </h3>
-          <ul className="space-y-2.5 text-sm text-slate-700">
-            {result.recommendations.map((rec) => (
-              <li key={rec} className="flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{rec}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2 mb-3">
-              <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden="true" />
-              Risk factors noted
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {result.risk_factors.map((rf) => (
-                <span
-                  key={rf}
-                  className="text-xs px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 leading-snug"
-                >
-                  {rf}
-                </span>
               ))}
             </div>
-          </div>
+          )}
+        </div>
+      </section>
 
-          <div className="border-t border-slate-100 pt-4">
-            <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2 mb-3">
-              <ListChecks className="h-4 w-4 text-teal-700" aria-hidden="true" />
-              Suggested next steps
+      {/* Guidance */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="card">
+          <div className="card-head">
+            <h3 className="h2 flex items-center gap-2">
+              <Lightbulb className="h-4 w-4" aria-hidden="true" style={{ color: "var(--teal)" }} />
+              General care guidance
             </h3>
-            <ol className="space-y-1.5 text-sm text-slate-700 list-decimal pl-5">
+          </div>
+          <div className="card-section">
+            <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+              {result.recommendations.map((rec) => (
+                <li key={rec} className="flex gap-2">
+                  <CheckCircle2
+                    className="h-4 w-4 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                    style={{ color: "var(--teal)" }}
+                  />
+                  <span>{rec}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h3 className="h2 flex items-center gap-2">
+              <ListChecks className="h-4 w-4" aria-hidden="true" style={{ color: "var(--teal)" }} />
+              Next steps
+            </h3>
+          </div>
+          <div className="card-section">
+            <ol className="stack-sm text-sm" style={{ color: "var(--text-2)", paddingLeft: 18 }}>
               {result.next_steps.map((step) => (
-                <li key={step}>{step}</li>
+                <li key={step} style={{ listStyleType: "decimal" }}>
+                  {step}
+                </li>
               ))}
             </ol>
+            {result.risk_factors.length > 0 && (
+              <div className="mt-5 pt-4" style={{ borderTop: "1px solid var(--line)" }}>
+                <div className="caption mb-2">Risk factors noted</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {result.risk_factors.map((rf) => (
+                    <span key={rf} className="chip">
+                      {rf}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Security detections (shown immediately ONLY when text was actually redacted) */}
       {result.security_report.flagged_attempts > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2">
-          <div className="text-sm font-semibold text-amber-950 flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Unsafe text removed automatically ({result.security_report.flagged_attempts} item
-            {result.security_report.flagged_attempts > 1 ? "s" : ""})
+        <div className="notice notice-warn">
+          <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <strong>
+              Unsafe text removed automatically ({result.security_report.flagged_attempts} item
+              {result.security_report.flagged_attempts > 1 ? "s" : ""})
+            </strong>
+            <ul className="mt-2 stack-sm text-sm">
+              {result.security_report.detections.map((d, i) => (
+                <li key={`${d.layer_id}-${i}`}>
+                  <strong>{d.layer_name}:</strong> removed{" "}
+                  <code className="mono" style={{ background: "rgba(0,0,0,0.06)", padding: "1px 5px", borderRadius: 4 }}>
+                    {d.matched_text}
+                  </code>{" "}
+                  — {d.explanation}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="text-xs text-amber-900 space-y-1 list-disc pl-5">
-            {result.security_report.detections.map((d, i) => (
-              <li key={`${d.layer_id}-${i}`}>
-                <strong>{d.layer_name}:</strong> removed{" "}
-                <code className="bg-amber-100 px-1 rounded">{d.matched_text}</code> — {d.explanation}
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 
-      {/* Collapsible technical telemetry — tucked out of first-time users' way */}
-      <details className="group bg-white rounded-xl border border-slate-200 no-print">
-        <summary className="disclosure-summary cursor-pointer px-5 py-3.5 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-xl">
-          <span>Technical details (engine, response speed &amp; safety scan)</span>
-          <ChevronDown
-            className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          />
+      <details className="disclosure card no-print">
+        <summary className="card-head">
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <Info className="h-4 w-4" aria-hidden="true" style={{ color: "var(--text-3)" }} />
+            Technical details
+          </span>
+          <ChevronDown className="chev h-4 w-4" aria-hidden="true" />
         </summary>
-        <div className="px-5 pb-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Analysis mode</div>
-            <div className="text-slate-900 font-semibold mt-0.5">
-              {result.engine === "gemini-enhanced-v2"
-                ? "Google Gemini (optional AI)"
-                : "Built-in rule-based"}
+        <div className="card-section">
+          <dl className="data-list">
+            <div className="data-cell">
+              <dt>Analysis mode</dt>
+              <dd>
+                {result.engine === "gemini-enhanced-v2"
+                  ? "Rule engine plus Google Gemini"
+                  : "Built-in rule engine"}
+              </dd>
             </div>
-          </div>
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Temporary memory (cache)</div>
-            <div className="font-semibold text-slate-900 mt-0.5">
-              {result.cache_meta.hit ? "HIT (reused)" : "MISS (fresh)"}
+            <div className="data-cell">
+              <dt>Response cache</dt>
+              <dd>{result.cache_meta.hit ? "Hit, reused" : "Miss, fresh run"}</dd>
             </div>
-          </div>
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Response time</div>
-            <div className="font-semibold text-slate-900 mt-0.5 tabular-nums">
-              {result.cache_meta.latency_ms} ms
+            <div className="data-cell">
+              <dt>Response time</dt>
+              <dd className="mono">{result.cache_meta.latency_ms} ms</dd>
             </div>
-          </div>
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Safety scan</div>
-            <div className="font-semibold text-slate-900 mt-0.5">
-              {result.security_report.flagged_attempts > 0
-                ? `${result.security_report.flagged_attempts} redacted`
-                : `${result.security_report.inputs_scanned} fields clean`}
+            <div className="data-cell">
+              <dt>Input safety scan</dt>
+              <dd>
+                {result.security_report.flagged_attempts > 0
+                  ? `${result.security_report.flagged_attempts} redacted`
+                  : `${result.security_report.inputs_scanned} fields clean`}
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
       </details>
     </div>

@@ -84,12 +84,12 @@ function GuideContent() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="container page page-narrow stack">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="h1">
           Plain-English guide
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="lede mt-2">
           Short explanations for medical and technical words used in this app.
         </p>
       </div>
@@ -106,19 +106,19 @@ function GuideContent() {
           placeholder="Search words (e.g., DDx, triage, confidence)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-900"
+          className="field w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-900"
         />
       </div>
 
       {filteredGlossary.length === 0 ? (
-        <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+        <div className="empty bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center space-y-3">
           <p className="text-sm font-medium text-slate-800">
             No definitions matched “{query}”.
           </p>
           <button
             type="button"
             onClick={() => setQuery("")}
-            className="min-h-[40px] px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            className="btn btn-secondary min-h-[40px] px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50"
           >
             Clear search
           </button>
@@ -126,7 +126,7 @@ function GuideContent() {
       ) : (
         <div className="space-y-3">
           {filteredGlossary.map((entry) => (
-            <div key={entry.term} className="bg-white rounded-xl border border-slate-200 p-4 space-y-1">
+            <div key={entry.term} className="card bg-white rounded-xl border border-slate-200 p-4 space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-slate-900">{entry.term}</h2>
                 <span className="text-[11px] font-medium text-slate-600">{entry.category}</span>
@@ -142,7 +142,7 @@ function GuideContent() {
       <details
         open={devOpen}
         onToggle={(e) => setDevOpen((e.currentTarget as HTMLDetailsElement).open)}
-        className="group border-t border-slate-200 pt-4"
+        className="disclosure border-t pt-4"
       >
         <summary className="disclosure-summary cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-sm font-medium text-slate-800 hover:text-teal-800">
           <span>For developers: input safety &amp; API sign-in labs</span>
@@ -154,7 +154,7 @@ function GuideContent() {
 
         <div className="mt-4 space-y-6">
           {/* Input Safety Lab */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="card bg-white rounded-xl border border-slate-200 p-5 space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
                 Input safety check ({SECURITY_LAYERS.length} automatic rules)
@@ -190,7 +190,7 @@ function GuideContent() {
                 placeholder="Paste text to test..."
                 value={payload}
                 onChange={(e) => setPayload(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-2.5 font-mono text-xs text-slate-900"
+                className="field w-full rounded-lg border border-slate-300 p-2.5 font-mono text-xs text-slate-900"
               />
             </div>
 
@@ -198,7 +198,7 @@ function GuideContent() {
               type="button"
               disabled={scanning || !payload.trim()}
               onClick={() => void runScan()}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 disabled:opacity-50"
+              className="btn btn-primary inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 disabled:opacity-50"
             >
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               {scanning ? "Checking..." : "Check text"}
@@ -225,7 +225,7 @@ function GuideContent() {
           </div>
 
           {/* JWT Lab */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="card bg-white rounded-xl border border-slate-200 p-5 space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
                 API sign-in check (JWT token, 7 checks)
@@ -239,7 +239,7 @@ function GuideContent() {
               <button
                 type="button"
                 onClick={() => void mintToken()}
-                className="min-h-[38px] px-3.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
+                className="btn btn-primary min-h-[38px] px-3.5 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
               >
                 Create test token
               </button>
@@ -247,7 +247,7 @@ function GuideContent() {
                 type="button"
                 disabled={!jwtToken}
                 onClick={() => void verifyToken()}
-                className="min-h-[38px] px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                className="btn btn-secondary min-h-[38px] px-3.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
               >
                 Verify
               </button>

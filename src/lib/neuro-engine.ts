@@ -263,10 +263,27 @@ function detectRedFlags(
   const minDuration = Math.min(...req.symptoms.map((s) => s.duration_days));
   const vitals = req.vital_signs;
 
+  // FAST screening on free text. People write "left arm weakness" or "weakness on
+  // the left side", not "left-sided weakness", so match the parts instead of one
+  // exact phrase. Laterality plus weakness is the arm/leg leg of FAST.
+  const hasLaterality =
+    /\b(left|right)\b/.test(corpus) ||
+    /one[- ]sided|one side|hemiparesis|hemiplegi/.test(corpus);
+  const hasWeakness =
+    /weakness|\bweak\b|cannot move|can't move|cant move|unable to move|paralysis|paralysed|paralyzed|droop/.test(
+      corpus
+    );
+  const hasSpeechSign =
+    /slurr|dysarthria|aphasia|word[- ]finding|trouble speaking|difficulty speaking|cannot speak|can't speak|speech/.test(
+      corpus
+    );
+  const hasFaceSign = /facial droop|face droop|drooping face|face is drooping|facial palsy/.test(corpus);
+  const hasSuddenOnset = /sudden|out of nowhere|all of a sudden|woke up with/.test(corpus);
+
   const hasStrokeSigns =
-    (corpus.includes("facial droop") || corpus.includes("droop")) ||
-    ((corpus.includes("left-sided weakness") || corpus.includes("right-sided weakness")) &&
-      (corpus.includes("dysarthria") || corpus.includes("slurred") || corpus.includes("aphasia")));
+    hasFaceSign ||
+    (hasLaterality && hasWeakness && (hasSpeechSign || hasSuddenOnset)) ||
+    (hasWeakness && hasSpeechSign && hasSuddenOnset);
 
   if (hasStrokeSigns && minDuration <= 7) {
     flags.push({
@@ -278,7 +295,12 @@ function detectRedFlags(
     });
   }
 
-  if (corpus.includes("tonic-clonic") || (corpus.includes("seizure") && minDuration <= 2)) {
+  if (
+    corpus.includes("tonic-clonic") ||
+    corpus.includes("convulsion") ||
+    ((corpus.includes("seizure") || corpus.includes("seizures") || corpus.includes("fit")) &&
+      minDuration <= 2)
+  ) {
     flags.push({
       code: "RF-SEIZURE",
       title: "Acute / Clustered Seizure Warning",

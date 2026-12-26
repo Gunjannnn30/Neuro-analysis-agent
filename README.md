@@ -4,10 +4,38 @@
 
 **Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest — 51/51 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini model discovery/redaction/fallback, rate limiting)  
+**Test Suite:** Vitest — 53/53 passing (6 test files: clinical accuracy, FAST red-flag wording, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini model discovery/redaction/fallback, rate limiting)  
 **Status:** Production Ready · Live on Vercel · Educational Tool Only (Not a Medical Device)
 
 ---
+
+## What changed in the December 2026 interface rebuild
+
+The logic did not change shape; the way it is presented did. Three things were worth the work.
+
+**1. The interface was rebuilt on one design system.** Before, every page was a single narrow column of white cards on a grey background, with the important number (urgency, confidence) sitting at the same visual weight as a helper label. Now there is one ink header, one warm paper body, one teal accent and three status colours used only for urgency: rose for emergency, amber for urgent, teal for routine. Everything else is neutral, so a red band on a results page means something.
+
+- `src/app/globals.css` holds the whole system: colour tokens, type scale, buttons, fields, badges, meters, empty states, print rules.
+- The component classes live in `@layer components`, so a Tailwind utility written next to them still wins. That ordering matters: without it, `display: flex` in a component class overrode `hidden` on the mobile nav and the header overflowed a 390px screen.
+
+**2. The assessment page now has a shape.** Age and sex are step 01, the complaint and symptoms are step 02, and medicines, past conditions and vital signs are step 03, collapsed until they are used. Strength is a three-way segmented control instead of a dropdown, because three options should not cost a tap and a list. On a phone the remove button sits in the corner of the symptom row rather than at the end of a stacked column, and the submit button is full width.
+
+**3. The report leads with the answer.** The old report put a chart above the warning signs. The new one puts the urgency band first, then the warning signs, then the ranked causes. Each cause row shows its score against the 85% ceiling and opens into the clues that matched your exact words and the tests a clinician may order. Loading, empty and error states are real states now, not blank space: a skeleton while the engine runs, an explanation when a medicine list is empty, a specific message when the server is unreachable.
+
+### The bug this rebuild surfaced
+
+While testing the new layout, a stroke presentation was scored **Routine**: chief complaint "Sudden weakness on the left side and slurred speech", symptom "Left arm weakness", two hours old.
+
+The cause was a literal string match. The FAST detector looked for `left-sided weakness` and `right-sided weakness`, hyphenated, and nothing else:
+
+```ts
+(corpus.includes("left-sided weakness") || corpus.includes("right-sided weakness")) &&
+  (corpus.includes("dysarthria") || corpus.includes("slurred") || corpus.includes("aphasia"))
+```
+
+Nobody writes that. They write "weakness on the left side", "left arm feels heavy", "can't move my right hand". The detector now matches the parts instead of one phrase: laterality (`left`, `right`, `one-sided`, `hemiparesis`), weakness (`weakness`, `cannot move`, `paralysis`, `droop`), speech (`slurr`, `dysarthria`, `aphasia`, `trouble speaking`) and sudden onset, then requires a plausible FAST combination. Two tests hold it in place: the plain-language stroke case must raise `RF-STROKE` and triage to emergency, and long-standing sensory symptoms must not.
+
+The same pass widened the seizure rule from `seizure` to `seizure`, `seizures`, `convulsion` and `fit`.
 
 ### What This App Does (and Does NOT Do)
 
