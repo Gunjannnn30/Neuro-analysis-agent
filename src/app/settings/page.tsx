@@ -18,10 +18,12 @@ export default function SettingsPage() {
   const {
     apiKey,
     enabled,
+    selectedModel,
     testStatus,
     statusMessage,
     setApiKey,
     setEnabled,
+    setSelectedModel,
     setTestFeedback,
     clearKey,
   } = useAiSettings();
@@ -37,19 +39,29 @@ export default function SettingsPage() {
 
     setTestFeedback("testing", null);
     try {
+      const headers: Record<string, string> = {
+        "x-gemini-api-key": apiKey.trim(),
+      };
+      if (selectedModel) {
+        headers["x-gemini-model"] = selectedModel;
+      }
       const res = await fetch("/api/v1/ai/test", {
         method: "POST",
-        headers: {
-          "x-gemini-api-key": apiKey.trim(),
-        },
+        headers,
       });
-      const data = (await res.json()) as { ok?: boolean; message?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        model?: string;
+        message?: string;
+      };
       if (res.ok && data.ok) {
+        if (data.model) setSelectedModel(data.model);
         setTestFeedback(
           "connected",
           data.message || "Connected to Google Gemini."
         );
       } else {
+        setSelectedModel(null);
         setTestFeedback(
           "error",
           data.message || "Could not verify this key. Check it and try again."
@@ -139,7 +151,12 @@ export default function SettingsPage() {
             </button>
           </div>
           <p className="mt-1.5 text-xs text-slate-600">
-            Keys are masked by default and redacted from errors and diagnostics.
+            Keys are masked by default and redacted from errors. Testing automatically selects an active Gemini model available to your key.
+            {selectedModel ? (
+              <>
+                {" "}Active model: <code className="bg-slate-100 px-1 rounded text-slate-800">{selectedModel}</code>
+              </>
+            ) : null}
           </p>
         </div>
 
@@ -234,11 +251,11 @@ export default function SettingsPage() {
         </summary>
         <div className="mt-3 space-y-2.5 text-xs text-slate-700 leading-relaxed">
           <p>
-            To enable Gemini server-side without asking visitors for a key, set <code className="bg-slate-100 px-1 rounded">GEMINI_API_KEY</code> (and optionally <code className="bg-slate-100 px-1 rounded">GEMINI_MODEL</code>, defaulting to <code className="bg-slate-100 px-1 rounded">gemini-2.0-flash</code>) in your host environment or local <code className="bg-slate-100 px-1 rounded">.env.local</code>.
+            To enable Gemini server-side without asking visitors for a key, set <code className="bg-slate-100 px-1 rounded">GEMINI_API_KEY</code> (and optionally <code className="bg-slate-100 px-1 rounded">GEMINI_MODEL</code>, defaulting to <code className="bg-slate-100 px-1 rounded">gemini-3.5-flash-lite</code> with automatic model discovery fallback) in your host environment or local <code className="bg-slate-100 px-1 rounded">.env.local</code>.
           </p>
           <pre className="rounded-lg bg-slate-900 text-slate-100 p-3 overflow-x-auto font-mono text-[11px]">
 {`GEMINI_API_KEY=your_server_key_here
-GEMINI_MODEL=gemini-2.0-flash`}
+GEMINI_MODEL=gemini-3.5-flash-lite`}
           </pre>
           <p>
             Never commit <code className="bg-slate-100 px-1 rounded">.env.local</code> or real secrets to Git. The server sends the key using the <code className="bg-slate-100 px-1 rounded">x-goog-api-key</code> HTTP header, redacts error messages, enforces the 85% cap, and falls back to the built-in rule engine if a call fails.

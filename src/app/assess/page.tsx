@@ -85,7 +85,11 @@ function draftFromDemo(payload: DiagnosisRequest): FormDraft {
 
 function AssessWorkspace() {
   const searchParams = useSearchParams();
-  const { apiKey: sessionGeminiKey, enabled: aiEnabled } = useAiSettings();
+  const {
+    apiKey: sessionGeminiKey,
+    enabled: aiEnabled,
+    selectedModel: sessionGeminiModel,
+  } = useAiSettings();
   const [draft, setDraft] = useState<FormDraft>(EMPTY_DRAFT);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [medInput, setMedInput] = useState("");
@@ -206,6 +210,9 @@ function AssessWorkspace() {
       if (aiEnabled && sessionGeminiKey.trim()) {
         headers["x-gemini-api-key"] = sessionGeminiKey.trim();
         headers["x-ai-enabled"] = "true";
+        if (sessionGeminiModel) {
+          headers["x-gemini-model"] = sessionGeminiModel;
+        }
       }
       const res = await fetch("/api/v1/diagnosis", {
         method: "POST",

@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   const userGeminiKey = req.headers.get("x-gemini-api-key")?.trim() || undefined;
+  const userGeminiModel = req.headers.get("x-gemini-model")?.trim() || undefined;
   const aiEnabledHeader = req.headers.get("x-ai-enabled");
   const aiEnabled =
     aiEnabledHeader === "false"
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest) {
     const result = await analyzePatientCase(parsed.data, {
       bypassCache,
       geminiApiKey: aiEnabled === true ? userGeminiKey : undefined,
+      geminiModel: aiEnabled === true ? userGeminiModel : undefined,
       aiEnabled,
     });
 

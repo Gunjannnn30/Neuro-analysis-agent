@@ -4,7 +4,7 @@
 
 **Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest — 45/45 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini redaction/fallback, rate limiting)  
+**Test Suite:** Vitest — 49/49 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini model discovery/redaction/fallback, rate limiting)  
 **Status:** Production Ready · Live on Vercel · Educational Tool Only (Not a Medical Device)
 
 ---
@@ -180,7 +180,7 @@ Neuro-analysis-agent/
 │   ├── sanitizer.test.ts                   # 16-layer security tests (9 tests)
 │   ├── drug-interactions.test.ts           # Pairwise & class-alias resolution tests (6 tests)
 │   ├── neuro-engine.test.ts                # All 6 demo cases, 85% cap, red flags & cache tests (10 tests)
-│   ├── gemini.test.ts                      # Redaction, header transport, 85% cap & fallback tests (9 tests)
+│   ├── gemini.test.ts                      # Model discovery, redaction, fallback & safety tests (13 tests)
 │   ├── rate-limit.test.ts                  # Sliding-window allow/block/reset/isolation tests (5 tests)
 │   └── auth-and-cache.test.ts              # JWT tampering, alg:none, JTI revocation & LRU tests (6 tests)
 ├── .env.example                            # Safe environment template (no real secrets)
@@ -245,7 +245,7 @@ Every technology in this project was picked for a specific engineering reason �
 - **Why chosen here:** Executes all clinical accuracy, confidence-cap, drug-class alias, 16-layer security, JWT tampering, and LRU cache tests in milliseconds.
 
 ### 12. **Optional Google Gemini API (`GEMINI_API_KEY` or session-only key)** — *Optional AI Enhancement*
-- **What it is:** Optional integration with Google Gemini (default `gemini-2.0-flash`) via standard `fetch`, sending the key strictly in the `x-goog-api-key` HTTP header (never URL query params) with an 8-second `AbortController` timeout and strict JSON mode.
+- **What it is:** Optional integration with Google Gemini (default `gemini-3.5-flash-lite` with live `GET /v1beta/models` auto-discovery & fallback when Google deprecates models) via standard `fetch`, sending the key strictly in the `x-goog-api-key` HTTP header (never URL query params) with a 12-second `AbortController` timeout and strict JSON mode.
 - **Session-only key support:** Users can optionally paste their own key on `/settings`. It stays strictly in React memory for the current tab session (never persisted to `localStorage`, `sessionStorage`, cookies, URLs, cache keys, or logs), is redacted from all errors (`redactApiKey()`), bypasses the shared server cache, and clears on reload or `Clear key`.
 - **Safety rails preserved:** Even when Gemini is enabled, all outputs still pass through the **hard 85% confidence ceiling**, **drug interaction checker**, and **emergency red-flag alerts** — falling back safely to the built-in rule-based engine on any failure.
 
@@ -460,7 +460,7 @@ All environment variables are **optional** — the application works completely 
 | Variable | Required? | Default | Purpose |
 |----------|-----------|---------|---------|
 | `GEMINI_API_KEY` | No | _unset_ | Enables live Gemini LLM enhancement on top of the deterministic engine (falls back cleanly if unavailable). |
-| `GEMINI_MODEL` | No | `gemini-2.0-flash` | Overrides which Gemini model ID is called when `GEMINI_API_KEY` is present. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Overrides which Gemini model ID is tried first (falls back via live model discovery if unavailable). |
 | `JWT_SECRET_KEY` | No | Ephemeral random 32B | Stable HMAC-SHA256 signing secret across server restarts (recommended for production). |
 | `CACHE_TTL_SECONDS` | No | `3600` | Time-to-live (in seconds) for cached diagnosis responses. |
 
@@ -482,7 +482,7 @@ What is automatically verified in `tests/`:
 - **`tests/sanitizer.test.ts`**: All 16 layers, clean clinical note preservation, instruction overrides, ChatML/Llama token spoofing, role confusion, prompt exfiltration, hex/entity bypasses, `eval()` & `<script>` stripping, length truncation, and array sanitization.
 - **`tests/drug-interactions.test.ts`**: Database counts (2 contraindicated, 5 severe, 7 moderate), order/case insensitivity, **drug-class alias resolution** (`fluoxetine`→SSRI, `naproxen`→NSAID, `pregabalin`→Gabapentinoid, `sinemet`→Levodopa), severity sorting, and zero false positives for safe pairs.
 - **`tests/neuro-engine.test.ts`**: All **6 peer-reviewed demo cases** rank their exact expected ICD-10-CM code #1, **every** individual and overall score respects `<= 0.85`, emergency red-flag alerts trigger on Stroke (`RF-STROKE`) and Parkinson's contraindication (`RF-DRUG-CONTRA`), cache `MISS → HIT` works with fresh report IDs, and prompt injections inside complaints are safely redacted.
-- **`tests/gemini.test.ts`** (9 tests): Key redaction (`AIza...`, query params, headers), no-key rule engine, mocked `200` header-only transport + 85% cap + red flags + cache bypass, mocked `401`/`403`/`429`/network fallback with zero key leakage, and explicit `aiEnabled: false` override.
+- **`tests/gemini.test.ts`** (13 tests): Key normalization, redaction (`AIza...`, query params, headers), fenced JSON parsing, live model discovery sorting/filtering, `404` auto-fallback, `400` bad-request vs `API_KEY_INVALID`, mocked `200` header-only transport + 85% cap + red flags + cache bypass, mocked `401`/`429`/network fallback with zero key leakage, and explicit `aiEnabled: false` override.
 - **`tests/rate-limit.test.ts`** (5 tests): Sliding-window allowance, `429` block + `Retry-After`, expiry reset, scope/client isolation, and `reset()`.
 - **`tests/auth-and-cache.test.ts`** (6 tests): Valid 7-layer JWT verification, tampered signature rejection, `alg: none` confusion rejection, JTI revocation enforcement, LRU eviction ordering, hit rate math, and cost-savings calculations.
 

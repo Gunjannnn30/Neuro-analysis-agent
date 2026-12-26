@@ -8,10 +8,12 @@ interface AiSettingsContextValue {
   /** Held strictly in React memory for this browser tab session — NEVER persisted. */
   apiKey: string;
   enabled: boolean;
+  selectedModel: string | null;
   testStatus: AiTestStatus;
   statusMessage: string | null;
   setApiKey: (nextKey: string) => void;
   setEnabled: (nextEnabled: boolean) => void;
+  setSelectedModel: (model: string | null) => void;
   setTestFeedback: (status: AiTestStatus, message: string | null) => void;
   clearKey: () => void;
 }
@@ -23,19 +25,18 @@ export function AiSettingsProvider({ children }: { children: React.ReactNode }) 
   // Never written to localStorage, sessionStorage, cookies, URLs, or logs.
   const [apiKey, setApiKeyState] = useState("");
   const [enabled, setEnabledState] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [testStatus, setTestStatus] = useState<AiTestStatus>("idle");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const setApiKey = useCallback((nextKey: string) => {
     setApiKeyState(nextKey);
+    setSelectedModel(null);
     if (!nextKey.trim()) {
       setEnabledState(false);
-      setTestStatus("idle");
-      setStatusMessage(null);
-    } else {
-      setTestStatus("idle");
-      setStatusMessage(null);
     }
+    setTestStatus("idle");
+    setStatusMessage(null);
   }, []);
 
   const setEnabled = useCallback((nextEnabled: boolean) => {
@@ -53,6 +54,7 @@ export function AiSettingsProvider({ children }: { children: React.ReactNode }) 
   const clearKey = useCallback(() => {
     setApiKeyState("");
     setEnabledState(false);
+    setSelectedModel(null);
     setTestStatus("idle");
     setStatusMessage("Key cleared from memory. Using built-in rule-based analysis.");
   }, []);
@@ -62,10 +64,12 @@ export function AiSettingsProvider({ children }: { children: React.ReactNode }) 
       value={{
         apiKey,
         enabled,
+        selectedModel,
         testStatus,
         statusMessage,
         setApiKey,
         setEnabled,
+        setSelectedModel,
         setTestFeedback,
         clearKey,
       }}

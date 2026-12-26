@@ -484,7 +484,7 @@ function runDeterministicClinicalEngine(req: DiagnosisRequest): {
 async function tryGeminiEnhancement(
   req: DiagnosisRequest,
   fallback: ReturnType<typeof runDeterministicClinicalEngine>,
-  options?: { apiKey?: string; enabled?: boolean }
+  options?: { apiKey?: string; model?: string; enabled?: boolean }
 ): Promise<{
   result: ReturnType<typeof runDeterministicClinicalEngine>;
   engine: "deterministic-clinical-v2" | "gemini-enhanced-v2";
@@ -502,7 +502,7 @@ async function tryGeminiEnhancement(
     return { result: fallback, engine: "deterministic-clinical-v2" };
   }
 
-  const gemini = await callGeminiClinicalAnalysis(activeKey, req);
+  const gemini = await callGeminiClinicalAnalysis(activeKey, req, options?.model);
   if (!gemini.ok || !gemini.data) {
     return {
       result: fallback,
@@ -568,6 +568,7 @@ export async function analyzePatientCase(
   options?: {
     bypassCache?: boolean;
     geminiApiKey?: string;
+    geminiModel?: string;
     aiEnabled?: boolean;
   }
 ): Promise<DiagnosisResponse> {
@@ -663,7 +664,11 @@ export async function analyzePatientCase(
   const { result: clinical, engine, aiNotice } = await tryGeminiEnhancement(
     sanitizedRequest,
     deterministic,
-    { apiKey: options?.geminiApiKey, enabled: options?.aiEnabled }
+    {
+      apiKey: options?.geminiApiKey,
+      model: options?.geminiModel,
+      enabled: options?.aiEnabled,
+    }
   );
 
   // 5. Red-flag triage detection

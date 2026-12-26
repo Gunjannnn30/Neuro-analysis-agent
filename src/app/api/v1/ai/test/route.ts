@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   let candidateKey = req.headers.get("x-gemini-api-key")?.trim() || "";
+  const preferredModel = req.headers.get("x-gemini-model")?.trim() || undefined;
 
   if (!candidateKey) {
     try {
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await testGeminiConnection(keyToTest);
+    const result = await testGeminiConnection(keyToTest, preferredModel);
     const safeMessage = usingServerEnv && result.ok
       ? `Connected using the server-configured GEMINI_API_KEY (${result.model}).`
       : redactApiKey(result.message, keyToTest);
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
       {
         ok: result.ok,
         model: result.model,
+        ...(result.available_models ? { available_models: result.available_models } : {}),
         ...(result.code ? { code: result.code } : {}),
         message: safeMessage,
         source: usingServerEnv ? "server-env" : "session-key",
