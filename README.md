@@ -4,7 +4,7 @@
 
 **Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest — 49/49 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini model discovery/redaction/fallback, rate limiting)  
+**Test Suite:** Vitest — 51/51 passing (6 test files: clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini model discovery/redaction/fallback, rate limiting)  
 **Status:** Production Ready · Live on Vercel · Educational Tool Only (Not a Medical Device)
 
 ---
@@ -180,7 +180,7 @@ Neuro-analysis-agent/
 │   ├── sanitizer.test.ts                   # 16-layer security tests (9 tests)
 │   ├── drug-interactions.test.ts           # Pairwise & class-alias resolution tests (6 tests)
 │   ├── neuro-engine.test.ts                # All 6 demo cases, 85% cap, red flags & cache tests (10 tests)
-│   ├── gemini.test.ts                      # Model discovery, redaction, fallback & safety tests (13 tests)
+│   ├── gemini.test.ts                      # Model discovery, timeout retry, redaction & safety tests (15 tests)
 │   ├── rate-limit.test.ts                  # Sliding-window allow/block/reset/isolation tests (5 tests)
 │   └── auth-and-cache.test.ts              # JWT tampering, alg:none, JTI revocation & LRU tests (6 tests)
 ├── .env.example                            # Safe environment template (no real secrets)
@@ -482,7 +482,7 @@ What is automatically verified in `tests/`:
 - **`tests/sanitizer.test.ts`**: All 16 layers, clean clinical note preservation, instruction overrides, ChatML/Llama token spoofing, role confusion, prompt exfiltration, hex/entity bypasses, `eval()` & `<script>` stripping, length truncation, and array sanitization.
 - **`tests/drug-interactions.test.ts`**: Database counts (2 contraindicated, 5 severe, 7 moderate), order/case insensitivity, **drug-class alias resolution** (`fluoxetine`→SSRI, `naproxen`→NSAID, `pregabalin`→Gabapentinoid, `sinemet`→Levodopa), severity sorting, and zero false positives for safe pairs.
 - **`tests/neuro-engine.test.ts`**: All **6 peer-reviewed demo cases** rank their exact expected ICD-10-CM code #1, **every** individual and overall score respects `<= 0.85`, emergency red-flag alerts trigger on Stroke (`RF-STROKE`) and Parkinson's contraindication (`RF-DRUG-CONTRA`), cache `MISS → HIT` works with fresh report IDs, and prompt injections inside complaints are safely redacted.
-- **`tests/gemini.test.ts`** (13 tests): Key normalization, redaction (`AIza...`, query params, headers), fenced JSON parsing, live model discovery sorting/filtering, `404` auto-fallback, `400` bad-request vs `API_KEY_INVALID`, mocked `200` header-only transport + 85% cap + red flags + cache bypass, mocked `401`/`429`/network fallback with zero key leakage, and explicit `aiEnabled: false` override.
+- **`tests/gemini.test.ts`** (15 tests): Key normalization, redaction (`AIza...`, query params, headers), fenced JSON parsing, live model discovery sorting/filtering, `404` & `AbortError` timeout auto-fallback, `/models` auth verification, `400` bad-request vs `API_KEY_INVALID`, mocked `200` header-only transport + 85% cap + red flags + cache bypass, mocked `401`/`429`/network fallback with zero key leakage, and explicit `aiEnabled: false` override.
 - **`tests/rate-limit.test.ts`** (5 tests): Sliding-window allowance, `429` block + `Retry-After`, expiry reset, scope/client isolation, and `reset()`.
 - **`tests/auth-and-cache.test.ts`** (6 tests): Valid 7-layer JWT verification, tampered signature rejection, `alg: none` confusion rejection, JTI revocation enforcement, LRU eviction ordering, hit rate math, and cost-savings calculations.
 

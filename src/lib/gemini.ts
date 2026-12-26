@@ -3,11 +3,13 @@ import type { DiagnosisRequest, DifferentialDiagnosis } from "./types";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
   "gemini-3.8-flash",
-  "gemini-3.5-flash",
   "gemini-2.5-flash",
 ];
-const GEMINI_TIMEOUT_MS = 12000;
+const MODEL_LIST_TIMEOUT_MS = 5000;
+const TEST_PING_TIMEOUT_MS = 8000;
+const CLINICAL_TIMEOUT_MS = 18000;
 
 export type GeminiErrorCode =
   | "missing_key"
@@ -192,15 +194,15 @@ function modelScore(name: string): number {
   // Extract major.minor version (e.g., gemini-3.5-flash -> 3.5)
   const verMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
   const ver = verMatch ? parseFloat(verMatch[1]) : 0;
-  let score = ver * 100;
+  let score = ver * 10;
 
-  // Prefer fast general-purpose flash / flash-lite models
-  if (lower.includes("flash-lite")) score += 45;
-  else if (lower.includes("flash")) score += 40;
-  else if (lower.includes("pro")) score += 15;
+  // Strongly prefer fast, low-latency flash-lite and flash models over heavy thinking/pro models
+  if (lower.includes("flash-lite")) score += 140;
+  else if (lower.includes("flash")) score += 90;
+  else if (lower.includes("pro")) score += 20;
 
   // Prefer stable aliases over preview/exp snapshots
-  if (lower.includes("preview") || lower.includes("exp")) score -= 20;
+  if (lower.includes("preview") || lower.includes("exp")) score -= 30;
   if (/-\d{3}$/.test(lower)) score -= 5;
   if (lower.includes("latest")) score += 10;
 
@@ -210,6 +212,7 @@ function modelScore(name: string): number {
 const EXCLUDED_MODEL_SUBSTRINGS = [
   "embedding",
   "imagen",
+  "image",
   "veo",
   "tts",
   "audio",
@@ -218,9 +221,10 @@ const EXCLUDED_MODEL_SUBSTRINGS = [
   "learnlm",
   "robotics",
   "computer-use",
+  "deep-research",
   "live",
   "nano-banana",
-  "thinking-exp",
+  "thinking",
   "gemini-1.0",
   "gemini-1.5",
   "gemini-2.0",
@@ -232,10 +236,11 @@ const EXCLUDED_MODEL_SUBSTRINGS = [
  */
 export async function discoverAvailableModels(apiKey: string): Promise<{
   models: string[];
+  authVerified: boolean;
   authError?: { code: GeminiErrorCode; message: string };
 }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), MODEL_LIST_TIMEOUT_MS);
 
   try {
     const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
@@ -250,9 +255,9 @@ export async function discoverAvailableModels(apiKey: string): Promise<{
       const detail = await readGoogleErrorDetail(res, apiKey);
       const classified = classifyHttpError(res.status, detail);
       if (classified.code === "invalid_key" || classified.code === "rate_limited") {
-        return { models: [], authError: classified };
+        return { models: [], authVerified: false, authError: classified };
       }
-      return { models: [] };
+      return { models: [], authVerified: false };
     }
 
     const data = (await res.json()) as { models?: GoogleModelListItem[] };
@@ -272,9 +277,9 @@ export async function discoverAvailableModels(apiKey: string): Promise<{
     const uniqueSorted = Array.from(new Set(candidates)).sort(
       (a, b) => modelScore(b) - modelScore(a)
     );
-    return { models: uniqueSorted };
+    return { models: uniqueSorted, authVerified: uniqueSorted.length > 0 };
   } catch {
-    return { models: [] };
+    return { models: [], authVerified: false };
   } finally {
     clearTimeout(timer);
   }
@@ -351,9 +356,9 @@ export async function testGeminiConnection(
     message: "Could not connect to Google Gemini.",
   };
 
-  for (const model of candidates.slice(0, 4)) {
+  for (const model of candidates.slice(0, 3)) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), TEST_PING_TIMEOUT_MS);
 
     try {
       const res = await fetch(buildGeminiEndpoint(model), {
@@ -365,7 +370,7 @@ export async function testGeminiConnection(
         signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts: [{ text: "Reply with OK." }] }],
-          generationConfig: { maxOutputTokens: 64, temperature: 0 },
+          generationConfig: { maxOutputTokens: 32, temperature: 0 },
         }),
       });
 
@@ -397,13 +402,26 @@ export async function testGeminiConnection(
       lastError = {
         code: "network_error",
         message: isAbort
-          ? "Connection to Google Gemini timed out. Check your network and try again."
+          ? `Google Gemini (${model}) timed out while replying.`
           : "Could not reach Google Gemini. Check your network connection and try again.",
       };
-      break;
+      // If this model merely timed out, try the next faster candidate model instead of aborting immediately
+      if (!isAbort) break;
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // If Google's live /models endpoint already accepted this key and listed active models,
+  // don't falsely fail a valid key just because the test generation ping was transiently slow.
+  if (discovery.authVerified && discovery.models.length > 0 && lastError.code === "network_error") {
+    const picked = candidates[0] || discovery.models[0];
+    return {
+      ok: true,
+      model: picked,
+      available_models: discovery.models.slice(0, 8),
+      message: `API key verified with Google (selected ${picked}), though the quick reply ping timed out. You can enable AI enhancement — assessments fall back to rule-based analysis if Google is busy.`,
+    };
   }
 
   return {
@@ -452,10 +470,10 @@ export async function callGeminiClinicalAnalysis(
     message: "Could not reach Google Gemini.",
   };
 
-  for (let i = 0; i < Math.min(candidates.length, 4); i++) {
+  for (let i = 0; i < Math.min(candidates.length, 3); i++) {
     const model = candidates[i];
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), CLINICAL_TIMEOUT_MS);
 
     try {
       const requestOnce = (useJsonMime: boolean) =>
@@ -553,7 +571,9 @@ export async function callGeminiClinicalAnalysis(
             ? "Google Gemini returned malformed JSON."
             : "Could not reach Google Gemini.",
       };
-      if (!(err instanceof SyntaxError)) break;
+      if (!(err instanceof SyntaxError) && !(err instanceof Error && err.name === "AbortError")) {
+        break;
+      }
     } finally {
       clearTimeout(timer);
     }

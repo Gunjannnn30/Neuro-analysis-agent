@@ -117,7 +117,59 @@ describe("discoverAvailableModels & testGeminiConnection", () => {
 
     const res = await testGeminiConnection(FAKE_KEY);
     expect(res.ok).toBe(true);
+    expect(res.model).toBe("gemini-2.5-flash-lite");
+  });
+
+  it("retries next faster model on AbortError timeout and succeeds if second responds", async () => {
+    const spy = vi.fn(async (url: string) => {
+      const u = String(url);
+      if (u.includes("/models?pageSize=")) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { name: "models/gemini-3.5-flash-lite", supportedGenerationMethods: ["generateContent"] },
+              { name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (u.includes("gemini-3.5-flash-lite")) {
+        const err = new Error("Aborted");
+        err.name = "AbortError";
+        throw err;
+      }
+      return new Response(JSON.stringify({ candidates: [] }), { status: 200 });
+    });
+    globalThis.fetch = spy as unknown as typeof fetch;
+
+    const res = await testGeminiConnection(FAKE_KEY);
+    expect(res.ok).toBe(true);
     expect(res.model).toBe("gemini-3.8-flash");
+  });
+
+  it("verifies key via /models if generateContent pings transiently time out", async () => {
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (String(url).includes("/models?pageSize=")) {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { name: "models/gemini-3.5-flash-lite", supportedGenerationMethods: ["generateContent"] },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      const err = new Error("Aborted");
+      err.name = "AbortError";
+      throw err;
+    }) as unknown as typeof fetch;
+
+    const res = await testGeminiConnection(FAKE_KEY);
+    expect(res.ok).toBe(true);
+    expect(res.model).toBe("gemini-3.5-flash-lite");
+    expect(res.message).toContain("verified with Google");
+    expect(res.message).not.toContain(FAKE_KEY);
   });
 
   it("distinguishes 400 bad_request from 400 API_KEY_INVALID without leaking secret", async () => {
