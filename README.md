@@ -2,10 +2,10 @@
 
 > An interactive, AI-assisted **neurological clinical decision-support platform** built with **Next.js 15, React 19, TypeScript, Tailwind CSS v4, Recharts, Zod, and Jose**. It transforms raw patient symptoms, vital signs, medical history, and medications into structured **top-3 differential diagnoses** (with ICD-10-CM codes and a hard **85% confidence ceiling**), **class-aware drug interaction checks**, **red-flag emergency triage**, **client-side neuroimaging QA inspection**, **SHA-256 LRU/TTL response caching**, **7-layer HS256 JWT auth**, and **16-layer prompt-injection & XSS defense**.
 
-**Live Demo:** _Deploying to Vercel — URL added upon deployment_  
+**Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest (unit + clinical accuracy + security + cache + auth verification)  
-**Status:** Production Build · Educational Prototype (Not a Medical Device)
+**Test Suite:** Vitest — 31/31 passing (clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache)  
+**Status:** Live on Vercel · Educational Prototype (Not a Medical Device)
 
 ---
 
@@ -343,7 +343,7 @@ Returns live service health, active clinical engine, drug interaction stats, sec
 Runs the full pipeline (optional 7-layer JWT verification if `Authorization: Bearer <token>` header is sent → Zod validation → 16-layer sanitization → SHA-256 cache lookup → clinical engine → drug interaction check → red-flag triage).
 
 ```bash
-curl -X POST https://your-deployment.vercel.app/api/v1/diagnosis \
+curl -X POST https://neuro-analysis-agent.vercel.app/api/v1/diagnosis \
   -H "Content-Type: application/json" \
   -d '{
     "patient_info": {
@@ -370,7 +370,7 @@ curl -X POST https://your-deployment.vercel.app/api/v1/diagnosis \
 
 ### `POST /api/v1/drug-interactions`
 ```bash
-curl -X POST https://your-deployment.vercel.app/api/v1/drug-interactions \
+curl -X POST https://neuro-analysis-agent.vercel.app/api/v1/drug-interactions \
   -H "Content-Type: application/json" \
   -d '{"medications": ["fluoxetine", "rizatriptan", "warfarin", "aspirin"]}'
 ```
