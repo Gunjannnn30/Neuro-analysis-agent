@@ -7,6 +7,7 @@ import {
   Pill,
   ScanLine,
   ShieldCheck,
+  Sparkles,
   Timer,
 } from "lucide-react";
 import { DEMO_CASES } from "@/lib/demo-cases";
@@ -53,6 +54,13 @@ const TOOLS = [
     body: "Brightness, contrast, sharpness and left-right balance of a scan, measured in your browser. Not a diagnosis.",
     cta: "Check an image",
     icon: ScanLine,
+  },
+  {
+    href: "/settings",
+    title: "AI layer",
+    body: "Reads your whole description instead of matching words, and explains the reasoning in sentences about your case. The emergency checks, medicine conflicts and the 85% cap stay in this app's own code.",
+    cta: "See what AI adds",
+    icon: Sparkles,
   },
 ];
 
@@ -145,15 +153,17 @@ export default function HomePage() {
           <div className="section-head">
             <p className="eyebrow">What is inside</p>
             <h2 id="tools-heading" className="h1">
-              Three tools, one plain language
+              Three tools and the AI layer that reads them
             </h2>
             <p className="body-sm">
-              Each one answers a single question and tells you what it cannot answer. Nothing is
-              hidden behind a sign-up.
+              Each tool answers a single question and says what it cannot answer. The AI layer sits
+              under the assessment: it reads your description as a whole, and it cannot lift a score
+              above 85%, hide a warning sign or change the urgency level. Nothing is hidden behind a
+              sign-up.
             </p>
           </div>
 
-          <div className="tool-grid">
+          <div className="tool-grid tool-grid-four">
             {TOOLS.map((tool) => {
               const Icon = tool.icon;
               return (
