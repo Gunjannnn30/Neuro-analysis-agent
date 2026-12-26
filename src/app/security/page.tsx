@@ -16,16 +16,19 @@ import { SECURITY_LAYERS, SECURITY_TEST_PRESETS } from "@/lib/sanitizer";
 import type { SecurityScanResult } from "@/lib/types";
 import type { TokenVerificationResult } from "@/lib/auth";
 
+type TabId = "glossary" | "security" | "jwt";
+
 function SecurityAndGuideContent() {
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<"security" | "jwt" | "glossary">("security");
+  // Default to the calm Plain-English Guide so first-time users never land in a pentest lab
+  const [tab, setTab] = useState<TabId>("glossary");
 
-  // Prompt Injection Lab state
-  const [payload, setPayload] = useState(SECURITY_TEST_PRESETS[0].payload);
+  // Input Safety Lab state
+  const [payload, setPayload] = useState("");
   const [scanResult, setScanResult] = useState<SecurityScanResult | null>(null);
   const [scanning, setScanning] = useState(false);
 
-  // JWT Lab state
+  // JWT Auth Lab state
   const [jwtToken, setJwtToken] = useState("");
   const [jwtResult, setJwtResult] = useState<TokenVerificationResult | null>(null);
   const [jwtActionMsg, setJwtActionMsg] = useState<string | null>(null);
@@ -42,7 +45,8 @@ function SecurityAndGuideContent() {
   }, [searchParams]);
 
   const runScan = async (text?: string) => {
-    const target = text ?? payload;
+    const target = (text ?? payload).trim();
+    if (!target) return;
     setScanning(true);
     try {
       const res = await fetch("/api/v1/security/scan", {
@@ -66,7 +70,7 @@ function SecurityAndGuideContent() {
     const data = await res.json();
     setJwtToken(data.access_token);
     setJwtResult(data.inspection);
-    setJwtActionMsg("Fresh HS256 JWT signed with a 24-hour expiration and unique JTI.");
+    setJwtActionMsg("Created a fresh HS256 token valid for 24 hours.");
   };
 
   const verifyToken = async (override?: string) => {
@@ -88,7 +92,7 @@ function SecurityAndGuideContent() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: jwtToken }),
     });
-    setJwtActionMsg("Token JTI added to server revocation blacklist — re-verify to watch Layer 7 block it.");
+    setJwtActionMsg("Token ID revoked — check Layer 7 below.");
     await verifyToken();
   };
 
@@ -103,61 +107,154 @@ function SecurityAndGuideContent() {
     );
   });
 
+  const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    {
+      id: "glossary",
+      label: "Plain-English guide",
+      icon: <BookOpen className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      id: "security",
+      label: "Input safety lab",
+      icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      id: "jwt",
+      label: "API auth lab",
+      icon: <KeyRound className="h-4 w-4" aria-hidden="true" />,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Security Lab &amp; Plain-English Glossary
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          Guide &amp; safety details
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Inspect how NeuroAnalysis Agent protects AI prompts and API endpoints — and look up any medical or engineering term in simple words.
+        <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+          Simple definitions for every medical and technical word used in this app, plus optional developer labs showing how inputs and APIs are protected.
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        <button
-          type="button"
-          onClick={() => setTab("security")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            tab === "security"
-              ? "bg-teal-700 text-white"
-              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          <ShieldCheck className="h-4 w-4" /> 16-Layer Injection Guard
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("jwt")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            tab === "jwt"
-              ? "bg-teal-700 text-white"
-              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          <KeyRound className="h-4 w-4" /> 7-Layer JWT Auth
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("glossary")}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            tab === "glossary"
-              ? "bg-teal-700 text-white"
-              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          <BookOpen className="h-4 w-4" /> Clinical &amp; Tech Glossary
-        </button>
+      {/* Accessible Tabs */}
+      <div
+        role="tablist"
+        aria-label="Guide sections"
+        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
+      >
+        {tabs.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              id={`tab-${t.id}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`panel-${t.id}`}
+              onClick={() => setTab(t.id)}
+              className={`inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-lg text-sm font-medium transition-colors ${
+                active
+                  ? "bg-teal-700 text-white"
+                  : "bg-white border border-slate-300 text-slate-800 hover:bg-slate-50"
+              }`}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab 1: Prompt Injection Lab */}
+      {/* Tab 1 (Default): Plain-English Guide & Glossary */}
+      {tab === "glossary" && (
+        <div
+          id="panel-glossary"
+          role="tabpanel"
+          aria-labelledby="tab-glossary"
+          className="space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row gap-3 justify-between">
+            <div className="relative flex-1 max-w-md">
+              <label htmlFor="glossary-search" className="sr-only">
+                Search definitions
+              </label>
+              <Search className="h-4 w-4 text-slate-500 absolute left-3 top-3" aria-hidden="true" />
+              <input
+                id="glossary-search"
+                type="text"
+                placeholder="Search terms (e.g., DDx, triage, confidence, JWT)..."
+                value={glossaryQuery}
+                onChange={(e) => setGlossaryQuery(e.target.value)}
+                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-900"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by topic">
+              {["All", "Clinical", "AI & Safety", "Security", "Engineering"].map((cat) => {
+                const active = glossaryCat === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setGlossaryCat(cat)}
+                    className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                      active
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {filteredGlossary.length === 0 ? (
+            <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
+              No definitions matched “{glossaryQuery}”. Try another keyword.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredGlossary.map((entry) => (
+                <div
+                  key={entry.term}
+                  className="bg-white rounded-xl border border-slate-200 p-5 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-slate-900">{entry.term}</h2>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200 shrink-0">
+                      {entry.category}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-800 leading-relaxed">
+                    {entry.short}
+                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{entry.detail}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: Developer Input Safety Lab */}
       {tab === "security" && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div
+          id="panel-security"
+          role="tabpanel"
+          aria-labelledby="tab-security"
+          className="space-y-6"
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Before any typed note is analyzed, <strong>16 automatic safety rules</strong> check for hidden commands (prompt injection) or unsafe web scripts (XSS) and replace risky fragments with <code className="bg-slate-100 px-1.5 py-0.5 rounded text-xs">[REDACTED]</code>.
+            </p>
+
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
-                Click an Attack Preset to Test Live
+              <div className="text-xs font-semibold text-slate-700 mb-2">
+                Try an example test message:
               </div>
               <div className="flex flex-wrap gap-2">
                 {SECURITY_TEST_PRESETS.map((p) => (
@@ -168,7 +265,7 @@ function SecurityAndGuideContent() {
                       setPayload(p.payload);
                       void runScan(p.payload);
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-700 hover:bg-teal-50 hover:border-teal-300"
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 border border-slate-200 text-slate-800 hover:bg-teal-50 hover:border-teal-300"
                   >
                     {p.label}
                   </button>
@@ -176,41 +273,49 @@ function SecurityAndGuideContent() {
               </div>
             </div>
 
-            <textarea
-              rows={3}
-              value={payload}
-              onChange={(e) => setPayload(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
+            <div>
+              <label htmlFor="scan-input" className="block text-sm font-medium text-slate-800 mb-1.5">
+                Test message
+              </label>
+              <textarea
+                id="scan-input"
+                rows={3}
+                placeholder="Type or paste text to test, or select an example button above..."
+                value={payload}
+                onChange={(e) => setPayload(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs text-slate-900 placeholder:text-slate-400"
+              />
+            </div>
+
             <button
               type="button"
-              disabled={scanning}
+              disabled={scanning || !payload.trim()}
               onClick={() => void runScan()}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-lg bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 disabled:opacity-50"
             >
-              <ShieldCheck className="h-4 w-4" />
-              Scan Input Through All 16 Layers
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              {scanning ? "Checking..." : "Run safety check"}
             </button>
 
             {scanResult && (
-              <div className="space-y-4 pt-3 border-t border-slate-100">
-                <div className="flex items-center gap-2 text-sm font-semibold">
+              <div className="space-y-4 pt-3 border-t border-slate-100" aria-live="polite">
+                <div>
                   {scanResult.is_flagged ? (
-                    <span className="inline-flex items-center gap-1.5 text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full text-xs">
-                      <ShieldAlert className="h-4 w-4" />
-                      Risk: {scanResult.risk_level.toUpperCase()} — {scanResult.detections.length} pattern(s) redacted
+                    <span className="inline-flex items-center gap-1.5 text-amber-950 bg-amber-50 border border-amber-300 px-3 py-1 rounded-full text-xs font-semibold">
+                      <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                      Risk: {scanResult.risk_level.toUpperCase()} — {scanResult.detections.length} item(s) redacted
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full text-xs">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Safe — No prompt injection or markup threats detected
+                    <span className="inline-flex items-center gap-1.5 text-emerald-950 bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full text-xs font-semibold">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      Safe — no threats detected
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <div className="text-xs font-semibold text-slate-500 mb-1">
-                    Sanitized Output Passed to Clinical Engine:
+                  <div className="text-xs font-semibold text-slate-700 mb-1">
+                    Cleaned output passed to the reasoning engine:
                   </div>
                   <div className="rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs p-3 break-words">
                     {scanResult.sanitized_text || "(empty)"}
@@ -222,13 +327,13 @@ function SecurityAndGuideContent() {
                     {scanResult.detections.map((d, i) => (
                       <div
                         key={`${d.layer_id}-${i}`}
-                        className="rounded-lg bg-amber-50/70 border border-amber-200 p-3 text-xs"
+                        className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs"
                       >
-                        <div className="font-semibold text-amber-900">
-                          Layer {d.layer_id}: {d.layer_name} ({d.category})
+                        <div className="font-semibold text-amber-950">
+                          Rule {d.layer_id}: {d.layer_name} ({d.category})
                         </div>
-                        <div className="text-amber-800 mt-0.5">
-                          Matched: <code className="bg-amber-100 px-1 rounded">{d.matched_text}</code> — {d.explanation}
+                        <div className="text-amber-900 mt-0.5">
+                          Removed: <code className="bg-amber-100 px-1 rounded">{d.matched_text}</code> — {d.explanation}
                         </div>
                       </div>
                     ))}
@@ -240,25 +345,25 @@ function SecurityAndGuideContent() {
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h2 className="text-base font-semibold text-slate-900 mb-3">
-              All {SECURITY_LAYERS.length} Defense Layers
+              All {SECURITY_LAYERS.length} input safety rules
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               {SECURITY_LAYERS.map((layer) => (
                 <div
                   key={layer.id}
-                  className="rounded-lg border border-slate-100 bg-slate-50 p-3 flex items-start gap-2.5"
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 flex items-start gap-2.5"
                 >
-                  <span className="w-6 h-6 rounded-md bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-md bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                     {layer.id}
                   </span>
                   <div>
                     <div className="font-semibold text-slate-900">
-                      {layer.name}{" "}
-                      <span className="text-[10px] font-medium text-slate-500">
-                        · {layer.category}
-                      </span>
+                      {layer.name}
                     </div>
-                    <p className="text-slate-600 mt-0.5">{layer.explanation}</p>
+                    <div className="text-[11px] font-medium text-teal-800 mt-0.5">
+                      {layer.category}
+                    </div>
+                    <p className="text-slate-700 mt-1 leading-relaxed">{layer.explanation}</p>
                   </div>
                 </div>
               ))}
@@ -267,28 +372,33 @@ function SecurityAndGuideContent() {
         </div>
       )}
 
-      {/* Tab 2: JWT Inspector */}
+      {/* Tab 3: Developer API Auth Lab */}
       {tab === "jwt" && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
-          <div className="text-sm text-slate-600">
-            Test our <strong>7-layer HS256 JWT verification pipeline</strong>: mint a real signed token, verify all 7 security checks, tamper with a character to trigger Layer 2 signature rejection, or revoke the token ID (JTI) to trigger Layer 7 blacklist rejection.
-          </div>
+        <div
+          id="panel-jwt"
+          role="tabpanel"
+          aria-labelledby="tab-jwt"
+          className="bg-white rounded-xl border border-slate-200 p-6 space-y-5"
+        >
+          <p className="text-sm text-slate-700 leading-relaxed">
+            Optional developer sandbox demonstrating how API calls signed with a <strong>JWT (HS256)</strong> pass through 7 verification checks. Create a test token, verify it, alter a character to test tampering protection, or revoke it.
+          </p>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void mintToken()}
-              className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
+              className="min-h-[40px] px-4 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
             >
-              1. Mint Demo JWT (HS256)
+              1. Create test token
             </button>
             <button
               type="button"
               disabled={!jwtToken}
               onClick={() => void verifyToken()}
-              className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
+              className="min-h-[40px] px-4 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
             >
-              2. Verify Token
+              2. Verify token
             </button>
             <button
               type="button"
@@ -299,50 +409,56 @@ function SecurityAndGuideContent() {
                 setJwtToken(tampered);
                 void verifyToken(tampered);
               }}
-              className="px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 disabled:opacity-40"
+              className="min-h-[40px] px-4 rounded-lg border border-amber-300 bg-amber-50 text-amber-950 text-xs font-semibold hover:bg-amber-100 disabled:opacity-40"
             >
-              Tamper Signature
+              Alter signature
             </button>
             <button
               type="button"
               disabled={!jwtToken}
               onClick={() => void revokeToken()}
-              className="px-4 py-2 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold hover:bg-rose-100 disabled:opacity-40"
+              className="min-h-[40px] px-4 rounded-lg border border-rose-300 bg-rose-50 text-rose-950 text-xs font-semibold hover:bg-rose-100 disabled:opacity-40"
             >
-              Revoke Token (JTI)
+              Revoke token
             </button>
           </div>
 
           {jwtActionMsg && (
-            <p className="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
+            <p className="text-xs font-medium text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-3.5 py-2.5">
               {jwtActionMsg}
             </p>
           )}
 
-          <textarea
-            rows={3}
-            placeholder="Click 'Mint Demo JWT (HS256)' or paste any JWT here..."
-            value={jwtToken}
-            onChange={(e) => setJwtToken(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500"
-          />
+          <div>
+            <label htmlFor="jwt-input" className="block text-sm font-medium text-slate-800 mb-1.5">
+              Signed token value
+            </label>
+            <textarea
+              id="jwt-input"
+              rows={3}
+              placeholder="Select “Create test token” above or paste an existing token..."
+              value={jwtToken}
+              onChange={(e) => setJwtToken(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs bg-slate-50 text-slate-900"
+            />
+          </div>
 
           {jwtResult && (
-            <div className="space-y-3">
+            <div className="space-y-3" aria-live="polite">
               <div
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
                   jwtResult.valid
-                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                    : "bg-rose-50 text-rose-800 border border-rose-200"
+                    ? "bg-emerald-50 text-emerald-900 border border-emerald-300"
+                    : "bg-rose-50 text-rose-900 border border-rose-300"
                 }`}
               >
                 {jwtResult.valid ? (
                   <>
-                    <CheckCircle2 className="h-4 w-4" /> VALID — All 7 layers passed
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Valid — all 7 checks passed
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-4 w-4" /> REJECTED — {jwtResult.error}
+                    <XCircle className="h-4 w-4" aria-hidden="true" /> Rejected — {jwtResult.error}
                   </>
                 )}
               </div>
@@ -353,78 +469,26 @@ function SecurityAndGuideContent() {
                     key={chk.layer}
                     className={`rounded-lg border p-3 flex items-start gap-2 ${
                       chk.passed
-                        ? "bg-emerald-50/50 border-emerald-200"
+                        ? "bg-emerald-50 border-emerald-200"
                         : "bg-rose-50 border-rose-200"
                     }`}
                   >
                     {chk.passed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
                     ) : (
-                      <XCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                      <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
                     )}
                     <div>
                       <div className="font-semibold text-slate-900">
-                        Layer {chk.layer}: {chk.name}
+                        Check {chk.layer}: {chk.name}
                       </div>
-                      <div className="text-slate-600 mt-0.5 break-all">{chk.detail}</div>
+                      <div className="text-slate-700 mt-0.5 break-all">{chk.detail}</div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {/* Tab 3: Interactive Glossary */}
-      {tab === "glossary" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-3 justify-between">
-            <div className="relative flex-1 max-w-md">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search terms (e.g., ICD-10, JWT, Serotonin, Cache)..."
-                value={glossaryQuery}
-                onChange={(e) => setGlossaryQuery(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {["All", "Clinical", "AI & Safety", "Security", "Engineering"].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setGlossaryCat(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                    glossaryCat === cat
-                      ? "bg-slate-900 text-white border-slate-900"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredGlossary.map((entry) => (
-              <div
-                key={entry.term}
-                className="bg-white rounded-xl border border-slate-200 p-5 space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">{entry.term}</h3>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 shrink-0">
-                    {entry.category}
-                  </span>
-                </div>
-                <p className="text-xs font-medium text-slate-700">{entry.short}</p>
-                <p className="text-xs text-slate-600 leading-relaxed">{entry.detail}</p>
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </div>
@@ -435,8 +499,8 @@ export default function SecurityPage() {
   return (
     <Suspense
       fallback={
-        <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-500">
-          Loading security lab &amp; glossary...
+        <div className="bg-white rounded-xl border border-slate-200 p-8 text-sm text-slate-600">
+          Loading guide...
         </div>
       }
     >

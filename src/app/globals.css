@@ -1,15 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f6f8fa;
+  --bg: #f8fafc;
   --surface: #ffffff;
   --surface-muted: #f1f5f9;
   --ink: #0f172a;
-  --ink-secondary: #475569;
+  --ink-secondary: #334155;
   --border: #e2e8f0;
   --accent: #0f766e;
   --accent-hover: #115e59;
   --accent-soft: #f0fdfa;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -20,7 +24,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Smooth print output for clinical summary reports */
+/* Consistent accessible keyboard focus indicator across all controls */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Remove default browser marker inside styled <details> summaries */
+summary.disclosure-summary {
+  list-style: none;
+}
+summary.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Clean print output for clinical summary reports */
 @media print {
   header,
   footer,

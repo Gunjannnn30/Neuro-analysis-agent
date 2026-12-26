@@ -16,9 +16,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NeuroAnalysis Agent — Neurological Clinical Decision Support",
+  title: "NeuroAnalysis Agent — Plain-English Neurological Assessment Helper",
   description:
-    "Interactive AI-assisted neurological differential diagnosis, drug interaction safety checker, neuroimaging QA inspector, response caching telemetry, and 16-layer prompt-injection defense.",
+    "Educational neurological decision-support tool: organize symptoms, view ranked possible causes (max 85% confidence), spot urgent warning signs, check medication conflicts, and inspect image quality privately in your browser.",
 };
 
 export default function RootLayout({
