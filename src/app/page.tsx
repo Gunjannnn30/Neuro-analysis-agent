@@ -21,9 +21,9 @@ const SAMPLE_NAMES: Record<string, string> = {
 };
 
 const PREVIEW = [
-  { rank: "01", name: "Acute ischemic stroke", score: "56%", width: "66%" },
-  { rank: "02", name: "Generalized seizure", score: "24%", width: "28%" },
-  { rank: "03", name: "Multiple sclerosis", score: "18%", width: "21%" },
+  { rank: "01", name: "Acute ischemic stroke", score: "85%", width: "100%", alert: true },
+  { rank: "02", name: "Generalized tonic-clonic seizure", score: "18%", width: "21%", alert: false },
+  { rank: "03", name: "Early-stage Parkinson's disease", score: "18%", width: "21%", alert: false },
 ];
 
 const TOOLS = [
@@ -107,7 +107,7 @@ export default function HomePage() {
           <div className="preview" aria-hidden="true">
             <div className="preview-head">
               <span className="preview-title">Assessment summary</span>
-              <span className="badge badge-routine">Routine</span>
+              <span className="badge badge-emergency">Emergency</span>
             </div>
             <div className="pt-1">
               {PREVIEW.map((row) => (
@@ -116,7 +116,12 @@ export default function HomePage() {
                   <span className="preview-name">{row.name}</span>
                   <span className="preview-score">{row.score}</span>
                   <span className="preview-bar">
-                    <i style={{ width: row.width }} />
+                    <i
+                      style={{
+                        width: row.width,
+                        background: row.alert ? "var(--rose-ink)" : undefined,
+                      }}
+                    />
                   </span>
                 </div>
               ))}
