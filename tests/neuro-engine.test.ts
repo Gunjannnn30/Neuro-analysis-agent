@@ -23,6 +23,8 @@ describe("Neurological Clinical Reasoning Engine", () => {
       expect(result.diagnosis.length).toBe(3);
       expect(result.diagnosis[0].icd10).toBe(expectedIcd[demo.case_id]);
       expect(result.confidence).toBeLessThanOrEqual(MAX_CONFIDENCE);
+      // The badge shown in the sample lists must match what the case actually returns.
+      expect(demo.triage_hint).toBe(result.triage_level);
       for (const dx of result.diagnosis) {
         expect(dx.confidence).toBeLessThanOrEqual(MAX_CONFIDENCE);
         expect(dx.confidence).toBeGreaterThan(0);
