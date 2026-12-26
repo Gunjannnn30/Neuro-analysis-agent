@@ -11,12 +11,14 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AiSettingsProvider } from "./AiSettingsContext";
 
 const SECONDARY_LINKS = [
   { href: "/drugs", label: "Medicine check", note: "Check if medicines conflict" },
-  { href: "/imaging", label: "Image quality check", note: "Brightness & balance only, not a scan reading" },
+  { href: "/imaging", label: "Image quality check", note: "Brightness & balance only, not disease" },
   { href: "/history", label: "Saved cases", note: "Stored only in this browser" },
-  { href: "/security", label: "Plain-English guide", note: "Simple definitions for terms" },
+  { href: "/settings", label: "AI enhancement (optional)", note: "Session-only Google Gemini key" },
+  { href: "/security", label: "Plain-English guide", note: "Short definitions for terms" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -53,7 +55,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
+    <AiSettingsProvider>
     <div className="min-h-screen flex flex-col bg-[#f8fafc]">
+      {/* Accessible keyboard skip link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-teal-800 focus:text-white focus:text-sm focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       {/* Persistent, concise safety & emergency banner */}
       <div className="bg-slate-900 text-slate-100 text-xs no-print">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-center gap-2 text-center leading-snug">
@@ -197,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 outline-none">
         {children}
       </main>
 
@@ -220,5 +230,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
     </div>
+    </AiSettingsProvider>
   );
 }

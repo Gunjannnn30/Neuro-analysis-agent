@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAccessToken, revokeTokenId, verifyAccessToken } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "auth-token", 20, 60_000);
+  if (limited) return limited;
+
   try {
     let userId = "demo-clinician";
     try {
@@ -17,13 +21,16 @@ export async function POST(req: NextRequest) {
     }
     const token = await createAccessToken(userId, "demo-reviewer");
     const inspection = await verifyAccessToken(token);
-    return NextResponse.json({
-      token_type: "Bearer",
-      algorithm: "HS256",
-      expires_in_seconds: 86400,
-      access_token: token,
-      inspection,
-    });
+    return NextResponse.json(
+      {
+        token_type: "Bearer",
+        algorithm: "HS256",
+        expires_in_seconds: 86400,
+        access_token: token,
+        inspection,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
     return NextResponse.json({ error: "Unable to create token" }, { status: 500 });
   }

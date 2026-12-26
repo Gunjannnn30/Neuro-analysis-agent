@@ -120,6 +120,7 @@ export interface DiagnosisResponse {
   case_id: string;
   timestamp: string;
   engine: "deterministic-clinical-v2" | "gemini-enhanced-v2";
+  ai_notice?: string;
   triage_level: TriageLevel;
   confidence: number; // Weighted score, strictly capped at 0.85
   confidence_cap_applied: boolean;

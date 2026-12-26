@@ -16,9 +16,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NeuroAnalysis Agent — Plain-English Neurological Assessment Helper",
+  title: "NeuroAnalysis — Symptom, Medicine & Image Quality Checker",
   description:
-    "Educational neurological decision-support tool: organize symptoms, view ranked possible causes (max 85% confidence), spot urgent warning signs, check medication conflicts, and inspect image quality privately in your browser.",
+    "Enter symptoms to see possible explanations, urgent warning signs, and medicine-combination risks. Educational tool only — does not diagnose, read MRI/CT scans, or replace a clinician.",
 };
 
 export default function RootLayout({

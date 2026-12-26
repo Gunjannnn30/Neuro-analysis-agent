@@ -10,6 +10,7 @@ import type {
 import { checkDrugInteractions, TREATMENT_GUIDELINES } from "./medical-knowledge";
 import { sanitizeList, sanitizeText } from "./sanitizer";
 import { diagnosisCache } from "./cache";
+import { callGeminiClinicalAnalysis, redactApiKey } from "./gemini";
 
 /**
  * Safety rail: Every individual differential diagnosis confidence AND overall weighted
@@ -476,123 +477,102 @@ function runDeterministicClinicalEngine(req: DiagnosisRequest): {
 }
 
 /**
- * Optional Gemini enhancement when GEMINI_API_KEY is explicitly configured in the environment.
- * Always falls back safely to the deterministic clinical engine if unset or unreachable.
+ * Optional Gemini enhancement using either a user-supplied session key or server GEMINI_API_KEY.
+ * Sends key via x-goog-api-key header (never query string), redacts any error text,
+ * enforces the 85% confidence ceiling, and falls back safely to deterministic rules on any error.
  */
 async function tryGeminiEnhancement(
   req: DiagnosisRequest,
-  fallback: ReturnType<typeof runDeterministicClinicalEngine>
+  fallback: ReturnType<typeof runDeterministicClinicalEngine>,
+  options?: { apiKey?: string; enabled?: boolean }
 ): Promise<{
   result: ReturnType<typeof runDeterministicClinicalEngine>;
   engine: "deterministic-clinical-v2" | "gemini-enhanced-v2";
+  aiNotice?: string;
 }> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (options?.enabled === false) {
     return { result: fallback, engine: "deterministic-clinical-v2" };
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const userKey = options?.apiKey?.trim() || "";
+  const envKey = process.env.GEMINI_API_KEY?.trim() || "";
+  const activeKey = userKey || envKey;
 
-  const prompt = [
-    "You are a neurological clinical decision-support assistant.",
-    "Analyze the SANITIZED patient summary below and return STRICT JSON ONLY (no markdown).",
-    "Never exceed 0.85 confidence on any item.",
-    `Patient: ${req.patient_info.age}yo ${req.patient_info.gender}`,
-    `History: ${req.patient_info.medical_history.join(", ") || "None"}`,
-    `Chief Complaint: ${req.chief_complaint}`,
-    `Symptoms: ${req.symptoms.map((s) => `${s.name} (${s.severity}, ${s.duration_days}d)`).join("; ")}`,
-    `HPI: ${req.history_present_illness}`,
-    `Vitals: ${JSON.stringify(req.vital_signs)}`,
-    `JSON Schema: {"differential_diagnoses":[{"condition":"...","icd10":"...","confidence":0.8,"reasoning":"...","matched_evidence":["..."],"suggested_workup":["..."]}],"recommendations":["..."],"risk_factors":["..."],"next_steps":["..."]}`,
-  ].join("\n");
+  if (!activeKey) {
+    return { result: fallback, engine: "deterministic-clinical-v2" };
+  }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: 1200,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      return { result: fallback, engine: "deterministic-clinical-v2" };
-    }
-
-    const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
+  const gemini = await callGeminiClinicalAnalysis(activeKey, req);
+  if (!gemini.ok || !gemini.data) {
+    return {
+      result: fallback,
+      engine: "deterministic-clinical-v2",
+      aiNotice: gemini.notice ? redactApiKey(gemini.notice, activeKey) : undefined,
     };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return { result: fallback, engine: "deterministic-clinical-v2" };
+  }
 
-    const parsed = JSON.parse(text) as {
-      differential_diagnoses?: DifferentialDiagnosis[];
-      recommendations?: string[];
-      risk_factors?: string[];
-      next_steps?: string[];
-    };
-
-    if (!Array.isArray(parsed.differential_diagnoses) || parsed.differential_diagnoses.length === 0) {
-      return { result: fallback, engine: "deterministic-clinical-v2" };
-    }
-
-    let capApplied = false;
-    const dxList: DifferentialDiagnosis[] = parsed.differential_diagnoses.slice(0, 3).map((d) => {
+  let capApplied = false;
+  const dxList: DifferentialDiagnosis[] = gemini.data.differential_diagnoses
+    .slice(0, 3)
+    .map((d) => {
       const raw = typeof d.confidence === "number" ? d.confidence : 0.5;
       if (raw > MAX_CONFIDENCE) capApplied = true;
       return {
-        condition: String(d.condition || "Neurological evaluation required"),
+        condition: redactApiKey(
+          String(d.condition || "Medical evaluation recommended"),
+          activeKey
+        ),
         icd10: String(d.icd10 || "R29.898"),
         confidence: capConfidence(raw),
-        reasoning: String(d.reasoning || "Clinical correlation required."),
-        matched_evidence: Array.isArray(d.matched_evidence) ? d.matched_evidence.slice(0, 6).map(String) : [],
-        suggested_workup: Array.isArray(d.suggested_workup) ? d.suggested_workup.slice(0, 4).map(String) : [],
+        reasoning: redactApiKey(
+          String(d.reasoning || "Please review with a clinician."),
+          activeKey
+        ),
+        matched_evidence: Array.isArray(d.matched_evidence)
+          ? d.matched_evidence.slice(0, 6).map((s) => redactApiKey(String(s), activeKey))
+          : [],
+        suggested_workup: Array.isArray(d.suggested_workup)
+          ? d.suggested_workup.slice(0, 4).map((s) => redactApiKey(String(s), activeKey))
+          : [],
       };
     });
 
-    const weights = [0.5, 0.3, 0.2];
-    const weighted = dxList.reduce((acc, d, i) => acc + d.confidence * (weights[i] ?? 0.1), 0);
-    if (weighted > MAX_CONFIDENCE) capApplied = true;
+  const weights = [0.5, 0.3, 0.2];
+  const weighted = dxList.reduce(
+    (acc, d, i) => acc + d.confidence * (weights[i] ?? 0.1),
+    0
+  );
+  if (weighted > MAX_CONFIDENCE) capApplied = true;
 
-    return {
-      engine: "gemini-enhanced-v2",
-      result: {
-        diagnosis: dxList,
-        overallConfidence: capConfidence(Math.max(weighted, dxList[0].confidence * 0.9)),
-        capApplied,
-        recommendations: Array.isArray(parsed.recommendations)
-          ? parsed.recommendations.slice(0, 6).map(String)
-          : fallback.recommendations,
-        riskFactors: Array.isArray(parsed.risk_factors)
-          ? parsed.risk_factors.slice(0, 6).map(String)
-          : fallback.riskFactors,
-        nextSteps: Array.isArray(parsed.next_steps)
-          ? parsed.next_steps.slice(0, 5).map(String)
-          : fallback.nextSteps,
-      },
-    };
-  } catch {
-    return { result: fallback, engine: "deterministic-clinical-v2" };
-  }
+  return {
+    engine: "gemini-enhanced-v2",
+    result: {
+      diagnosis: dxList,
+      overallConfidence: capConfidence(Math.max(weighted, dxList[0].confidence * 0.9)),
+      capApplied,
+      recommendations: Array.isArray(gemini.data.recommendations)
+        ? gemini.data.recommendations.slice(0, 6).map((s) => redactApiKey(String(s), activeKey))
+        : fallback.recommendations,
+      riskFactors: Array.isArray(gemini.data.risk_factors)
+        ? gemini.data.risk_factors.slice(0, 6).map((s) => redactApiKey(String(s), activeKey))
+        : fallback.riskFactors,
+      nextSteps: Array.isArray(gemini.data.next_steps)
+        ? gemini.data.next_steps.slice(0, 5).map((s) => redactApiKey(String(s), activeKey))
+        : fallback.nextSteps,
+    },
+  };
 }
 
 export async function analyzePatientCase(
   rawRequest: DiagnosisRequest,
-  options?: { bypassCache?: boolean }
+  options?: {
+    bypassCache?: boolean;
+    geminiApiKey?: string;
+    aiEnabled?: boolean;
+  }
 ): Promise<DiagnosisResponse> {
   const startMs = performance.now();
+  const usingUserKey = Boolean(options?.geminiApiKey?.trim() && options?.aiEnabled !== false);
 
   // 1. Run 16-layer prompt injection & XSS sanitization across ALL untrusted inputs
   const detections: SecurityDetection[] = [];
@@ -644,9 +624,11 @@ export async function analyzePatientCase(
     symptoms: sanitizedSymptoms,
   };
 
-  // 2. Deterministic SHA-256 LRU/TTL cache lookup
+  // 2. Deterministic SHA-256 LRU/TTL cache lookup (bypassed when a user-provided key is active
+  //    so responses never leak across users or stale rule-based hits)
+  const shouldBypassCache = Boolean(options?.bypassCache || usingUserKey);
   const cacheKey = diagnosisCache.buildDiagnosisKey(sanitizedRequest);
-  if (!options?.bypassCache) {
+  if (!shouldBypassCache) {
     const cached = diagnosisCache.get(cacheKey);
     if (cached) {
       const hitLatency = Math.max(0.2, Math.round((performance.now() - startMs) * 10) / 10);
@@ -676,11 +658,12 @@ export async function analyzePatientCase(
   );
   const hasContraindicated = drugInteractions.some((d) => d.severity === "contraindicated");
 
-  // 4. Core clinical differential diagnosis engine (+ optional Gemini enhancement)
+  // 4. Core rule-based scoring engine (+ optional Gemini enhancement)
   const deterministic = runDeterministicClinicalEngine(sanitizedRequest);
-  const { result: clinical, engine } = await tryGeminiEnhancement(
+  const { result: clinical, engine, aiNotice } = await tryGeminiEnhancement(
     sanitizedRequest,
-    deterministic
+    deterministic,
+    { apiKey: options?.geminiApiKey, enabled: options?.aiEnabled }
   );
 
   // 5. Red-flag triage detection
@@ -718,6 +701,7 @@ export async function analyzePatientCase(
     case_id: `NA-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     timestamp: new Date().toISOString(),
     engine,
+    ...(aiNotice ? { ai_notice: aiNotice } : {}),
     triage_level: triageLevel,
     confidence: clinical.overallConfidence,
     confidence_cap_applied: clinical.capApplied,
@@ -739,9 +723,11 @@ export async function analyzePatientCase(
       ttl_seconds: diagnosisCache.getStats().ttl_seconds,
     },
     disclaimer:
-      "Educational decision-support prototype only. Not a medical device and not a substitute for professional neurological evaluation, imaging, or emergency care.",
+      "Educational symptom-review tool only. Not a medical device and not a diagnosis, scan reading, or replacement for a clinician.",
   };
 
-  diagnosisCache.set(cacheKey, response);
+  if (!usingUserKey && !aiNotice) {
+    diagnosisCache.set(cacheKey, response);
+  }
   return response;
 }

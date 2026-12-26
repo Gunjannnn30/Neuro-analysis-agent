@@ -5,7 +5,7 @@ import { DEMO_CASES } from "@/lib/demo-cases";
 const PLAIN_SAMPLE_NAMES: Record<string, string> = {
   "demo-003-acute-stroke": "Sudden weakness & slurred speech (Emergency)",
   "demo-001-chronic-migraine": "Frequent one-sided headaches (Routine)",
-  "demo-006-parkinsons": "Hand tremor at rest & slowness (Emergency — drug conflict)",
+  "demo-006-parkinsons": "Hand tremor at rest & slowness (Emergency — medicine conflict)",
   "demo-002-hemiplegic-migraine": "Migraine with temporary weakness (Urgent)",
   "demo-004-multiple-sclerosis": "Heat sensitivity, fatigue & numbness (Urgent)",
   "demo-005-epilepsy": "Repeated sudden seizures (Emergency)",
@@ -13,17 +13,26 @@ const PLAIN_SAMPLE_NAMES: Record<string, string> = {
 
 export default function HomePage() {
   return (
-    <div className="max-w-2xl space-y-12 py-4 sm:py-8">
-      {/* First screen: title, one sentence, one button, one small link, clear warning */}
+    <div className="max-w-2xl space-y-10 py-4 sm:py-8">
+      {/* Unmistakable plain-English purpose */}
       <section className="space-y-6">
         <div className="space-y-3">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-            Organize neurological symptoms
+            Symptom, medicine &amp; image helper
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-            Enter symptoms to see possible causes, urgency warnings, and medicine conflicts — always for review with a doctor.
+          <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
+            Enter symptoms to see possible explanations, urgent warning signs, and medicine-combination risks.
           </p>
         </div>
+
+        {/* Tiny 3-step How it works */}
+        <ol className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-xs sm:text-sm text-slate-700">
+          <li className="font-medium text-slate-900">1. Describe symptoms</li>
+          <li className="hidden sm:inline text-slate-400" aria-hidden="true">→</li>
+          <li className="font-medium text-slate-900">2. Review possible causes &amp; urgent signs</li>
+          <li className="hidden sm:inline text-slate-400" aria-hidden="true">→</li>
+          <li className="font-medium text-slate-900">3. Discuss results with a clinician</li>
+        </ol>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link
@@ -41,12 +50,13 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <p className="text-sm text-rose-950 bg-rose-50 border border-rose-200 rounded-lg px-4 py-3 flex items-start gap-2.5 leading-relaxed">
+        {/* Clear limits & emergency warning */}
+        <div className="text-sm text-rose-950 bg-rose-50 border border-rose-200 rounded-lg px-4 py-3 flex items-start gap-2.5 leading-relaxed">
           <PhoneCall className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            <strong>Not a medical device.</strong> Call emergency services immediately for sudden weakness, facial droop, speech trouble, or a seizure.
-          </span>
-        </p>
+          <p>
+            <strong>Not a medical device.</strong> This tool does not diagnose, read MRI/CT scans, or replace a clinician. Call emergency services immediately for sudden weakness, facial droop, speech trouble, or a seizure.
+          </p>
+        </div>
       </section>
 
       {/* Remaining sample cases hidden behind one disclosure */}
@@ -72,20 +82,24 @@ export default function HomePage() {
         </ul>
       </details>
 
-      {/* Quiet secondary tools — simple text links, zero cards */}
+      {/* Quiet distinction of capabilities & extra links — zero cards */}
       <section aria-labelledby="other-tools-heading" className="border-t border-slate-200 pt-6">
         <h2 id="other-tools-heading" className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3">
-          Other tools
+          What is in this app
         </h2>
         <ul className="space-y-2.5 text-sm">
+          <li>
+            <span className="font-medium text-slate-900">Symptom assessment</span>
+            <span className="text-slate-600"> — enter symptoms to see possible explanations and urgent signs (above)</span>
+          </li>
           <li>
             <Link
               href="/drugs"
               className="font-medium text-slate-900 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
             >
-              Medicine check
+              Medicine interaction check
             </Link>
-            <span className="text-slate-600"> — see if two or more medicines conflict</span>
+            <span className="text-slate-600"> — check if two or more medicines conflict</span>
           </li>
           <li>
             <Link
@@ -94,25 +108,18 @@ export default function HomePage() {
             >
               Image quality check
             </Link>
-            <span className="text-slate-600"> — inspect brightness and balance of an image file (not a scan reading)</span>
+            <span className="text-slate-600"> — checks brightness and balance of an image only, not disease</span>
           </li>
-          <li>
-            <Link
-              href="/history"
-              className="font-medium text-slate-900 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
-            >
+          <li className="pt-2 text-xs text-slate-600 flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/history" className="hover:text-teal-800 underline underline-offset-2">
               Saved cases
             </Link>
-            <span className="text-slate-600"> — reopen reports kept privately in this browser</span>
-          </li>
-          <li>
-            <Link
-              href="/security"
-              className="font-medium text-slate-900 hover:text-teal-800 underline underline-offset-2 decoration-slate-300"
-            >
-              Guide
+            <Link href="/settings" className="hover:text-teal-800 underline underline-offset-2">
+              AI enhancement (optional)
             </Link>
-            <span className="text-slate-600"> — plain-English definitions for medical and technical words</span>
+            <Link href="/security" className="hover:text-teal-800 underline underline-offset-2">
+              Plain-English guide
+            </Link>
           </li>
         </ul>
       </section>

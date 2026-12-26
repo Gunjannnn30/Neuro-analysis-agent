@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkDrugInteractions } from "@/lib/medical-knowledge";
 import { sanitizeList } from "@/lib/sanitizer";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,9 @@ const DrugCheckSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "drugs", 60, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = DrugCheckSchema.safeParse(body);

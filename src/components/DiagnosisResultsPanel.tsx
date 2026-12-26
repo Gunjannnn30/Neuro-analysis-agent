@@ -7,9 +7,11 @@ import {
   AlertTriangle,
   BookmarkCheck,
   BookmarkPlus,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   Download,
   Info,
   Lightbulb,
@@ -49,6 +51,34 @@ const TRIAGE_EXPLANATION = {
 
 export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
   const [expandedIdx, setExpandedIdx] = useState<number>(0);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySummary = async () => {
+    const top = result.diagnosis[0];
+    const text = [
+      `NeuroAnalysis Summary (${result.case_id})`,
+      `Urgency (triage): ${result.triage_level.toUpperCase()}`,
+      `Overall confidence: ${formatPercent(result.confidence, 0)} (max 85%)`,
+      top ? `Top possibility: ${top.condition} (${top.icd10})` : "",
+      result.red_flags.length > 0
+        ? `Warning signs: ${result.red_flags.map((f) => f.title).join("; ")}`
+        : "",
+      result.drug_interactions.length > 0
+        ? `Medicine conflicts: ${result.drug_interactions.map((d) => `${d.drug1} + ${d.drug2} (${d.severity})`).join("; ")}`
+        : "Medicine conflicts: None matched in 14-pair checklist.",
+      `Disclaimer: ${result.disclaimer}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable in restricted contexts
+    }
+  };
 
   const shortLabel = (condition: string): string => {
     const clean = condition.split("(")[0].trim();
@@ -79,6 +109,12 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
 
   return (
     <div className="space-y-6 overflow-x-hidden" aria-live="polite">
+      {/* Clean print-only header */}
+      <div className="hidden print:block border-b border-slate-300 pb-3 mb-4">
+        <div className="text-lg font-bold text-slate-900">NeuroAnalysis — Educational Assessment Summary</div>
+        <div className="text-xs text-slate-600 mt-0.5">{result.disclaimer}</div>
+      </div>
+
       {/* Summary Header Card */}
       <div className="bg-white rounded-xl border border-slate-200 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
@@ -114,6 +150,21 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
                 )}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => void handleCopySummary()}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition-colors"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" aria-hidden="true" /> Copy summary
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => downloadJsonFile(`${result.case_id}.json`, result)}
@@ -171,6 +222,17 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Safe fallback notice when optional Gemini failed or rejected the key */}
+      {result.ai_notice && (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{result.ai_notice}</span>
+        </div>
+      )}
 
       {/* Red Flag Emergency Alerts — ALWAYS prominent */}
       {result.red_flags.length > 0 && (
@@ -514,9 +576,11 @@ export function DiagnosisResultsPanel({ result, onSaveCase, isSaved }: Props) {
         </summary>
         <div className="px-5 pb-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">
-            <div className="text-slate-600">Reasoning engine</div>
-            <div className="font-mono text-slate-900 font-semibold mt-0.5 break-all">
-              {result.engine}
+            <div className="text-slate-600">Analysis mode</div>
+            <div className="text-slate-900 font-semibold mt-0.5">
+              {result.engine === "gemini-enhanced-v2"
+                ? "Google Gemini (optional AI)"
+                : "Built-in rule-based"}
             </div>
           </div>
           <div className="rounded-lg bg-slate-50 border border-slate-200 p-3">

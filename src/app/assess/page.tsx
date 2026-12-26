@@ -1,6 +1,7 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
@@ -22,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { TriageBadge } from "@/components/Badge";
 import { DiagnosisResultsPanel } from "@/components/DiagnosisResultsPanel";
+import { useAiSettings } from "@/components/AiSettingsContext";
 
 const STORAGE_KEY = "neuro_analysis_cases_v1";
 
@@ -83,6 +85,7 @@ function draftFromDemo(payload: DiagnosisRequest): FormDraft {
 
 function AssessWorkspace() {
   const searchParams = useSearchParams();
+  const { apiKey: sessionGeminiKey, enabled: aiEnabled } = useAiSettings();
   const [draft, setDraft] = useState<FormDraft>(EMPTY_DRAFT);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [medInput, setMedInput] = useState("");
@@ -90,6 +93,7 @@ function AssessWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DiagnosisResponse | null>(null);
   const [savedCaseIds, setSavedCaseIds] = useState<Set<string>>(new Set());
+  const reportRef = useRef<HTMLDivElement | null>(null);
 
   const loadDemo = (demoId: string) => {
     const found = DEMO_CASES.find((d) => d.case_id === demoId);
@@ -196,9 +200,16 @@ function AssessWorkspace() {
 
     setLoading(true);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (aiEnabled && sessionGeminiKey.trim()) {
+        headers["x-gemini-api-key"] = sessionGeminiKey.trim();
+        headers["x-ai-enabled"] = "true";
+      }
       const res = await fetch("/api/v1/diagnosis", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -207,6 +218,9 @@ function AssessWorkspace() {
         return;
       }
       setResult(data as DiagnosisResponse);
+      requestAnimationFrame(() => {
+        reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {
@@ -664,7 +678,24 @@ function AssessWorkspace() {
             )}
           </button>
           <p className="text-xs text-slate-600">
-            Educational only — confidence stops at 85% so every result is reviewed with a doctor.
+            Does not diagnose or replace a clinician. Confidence stops at 85%.
+          </p>
+          <p className="text-xs text-slate-600">
+            {aiEnabled && sessionGeminiKey.trim() ? (
+              <>
+                <strong className="text-teal-900">AI enhancement is on:</strong> entered case text will be sent to Google Gemini.{" "}
+                <Link href="/settings" className="text-teal-800 underline underline-offset-2">
+                  Change AI settings
+                </Link>
+              </>
+            ) : (
+              <>
+                Using built-in rule-based analysis.{" "}
+                <Link href="/settings" className="text-teal-800 underline underline-offset-2">
+                  AI enhancement (optional)
+                </Link>
+              </>
+            )}
           </p>
         </div>
       </form>
@@ -704,11 +735,13 @@ function AssessWorkspace() {
       </details>
 
       {result && (
-        <DiagnosisResultsPanel
-          result={result}
-          onSaveCase={saveCurrentCase}
-          isSaved={savedCaseIds.has(result.case_id)}
-        />
+        <div ref={reportRef} className="scroll-mt-20">
+          <DiagnosisResultsPanel
+            result={result}
+            onSaveCase={saveCurrentCase}
+            isSaved={savedCaseIds.has(result.case_id)}
+          />
+        </div>
       )}
     </div>
   );

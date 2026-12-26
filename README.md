@@ -4,8 +4,8 @@
 
 **Live Demo:** [https://neuro-analysis-agent.vercel.app](https://neuro-analysis-agent.vercel.app)  
 **Repository:** [Gunjannnn30/Neuro-analysis-agent](https://github.com/Gunjannnn30/Neuro-analysis-agent)  
-**Test Suite:** Vitest — 31/31 passing (clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache)  
-**Status:** Live on Vercel · Educational Prototype (Not a Medical Device)
+**Test Suite:** Vitest — 45/45 passing (clinical accuracy, 85% cap, drug class aliases, 16-layer security, 7-layer JWT, LRU cache, Gemini redaction/fallback, rate limiting)  
+**Status:** Production Ready · Live on Vercel · Educational Prototype (Not a Medical Device)
 
 ---
 
@@ -335,6 +335,9 @@ Every technology in this project was picked for a specific engineering reason �
 ---
 
 ## API Reference
+
+### `POST /api/v1/ai/test`
+Tests a Google Gemini API key (sent in `x-gemini-api-key` header, never URL query params) against Google's `generateContent` endpoint over HTTPS. Sets `Cache-Control: no-store`, rate-limits to `12 req/min`, and redacts keys from all error messages.
 
 ### `GET /api/v1/health`
 Returns live service health, active clinical engine, drug interaction stats, security layer count, and cache metrics.
