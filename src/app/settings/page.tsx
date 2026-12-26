@@ -79,12 +79,14 @@ export default function SettingsPage() {
     <div className="container page page-narrow stack">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow mb-3">Settings</p>
-          <h1 className="h1">
-            AI enhancement (optional)
-          </h1>
+          <p className="eyebrow mb-3">AI layer</p>
+          <h1 className="h1">The AI layer reads your words</h1>
           <p className="lede mt-2">
-            Without a key, the built-in rule-based analysis still works completely. Adding your own Google Gemini key is completely optional.
+            The built-in engine scores conditions by matching the words you use. That is fast, free and
+            predictable, and it is still keyword matching: it misses how you phrased something and it cannot
+            reason about a detail it was never written for. Adding your own Google Gemini key puts a language
+            model on top of the same rules. It reads the whole description, weighs the details against each
+            other, and writes the reasoning in sentences you can follow.
           </p>
         </div>
         <span
@@ -105,6 +107,37 @@ export default function SettingsPage() {
                 : "Rule-based only"}
         </span>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="card card-pad stack-sm">
+          <p className="h3">Without a key</p>
+          <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+            <li>The ranking comes from keyword rules only, so it is coarser.</li>
+            <li>Wording that the rules do not expect can slip past them.</li>
+            <li>The reasoning is a fixed template, not an answer about your case.</li>
+          </ul>
+        </div>
+        <div className="card card-pad stack-sm">
+          <p className="h3">With your key</p>
+          <ul className="stack-sm text-sm" style={{ color: "var(--text-2)" }}>
+            <li>The whole description is read, not just matched words.</li>
+            <li>Details are weighed against each other before the ranking is written.</li>
+            <li>The reasoning explains your case in plain sentences.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="card card-pad stack-sm" style={{ background: "var(--rose-soft)", borderColor: "var(--rose-line)" }}>
+        <p className="h3">What does not change with a key</p>
+        <p>
+          Emergency checks, medicine-conflict checks and the 85% confidence cap run in this app&rsquo;s own code,
+          before and after the AI call. The AI layer cannot lift a score above 85%, cannot hide a warning sign
+          and cannot change the urgency level on its own. If Google fails or times out, the rule-based result is
+          what you get, and the page says so.
+        </p>
+      </div>
+
+      <h2 className="h2">Add your key</h2>
 
       {/* Consent & Session-Only Privacy Notice */}
       <div className="card card-pad stack-sm">
