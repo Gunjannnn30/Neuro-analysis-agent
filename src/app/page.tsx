@@ -20,6 +20,12 @@ const SAMPLE_NAMES: Record<string, string> = {
   "demo-005-epilepsy": "Repeated sudden seizures",
 };
 
+const TRIAGE_LABEL: Record<string, string> = {
+  emergency: "Emergency",
+  urgent: "Urgent",
+  routine: "Routine",
+};
+
 const PREVIEW = [
   { rank: "01", name: "Acute ischemic stroke", score: "85%", width: "100%", alert: true },
   { rank: "02", name: "Generalized tonic-clonic seizure", score: "18%", width: "21%", alert: false },
@@ -260,8 +266,8 @@ export default function HomePage() {
               Start from a case that already exists
             </h2>
             <p className="body-sm">
-              Six worked examples, from a routine headache to a stroke alert. Open one, read the
-              report, then change the details to match your own.
+              Six worked examples, from a headache that turns urgent to a stroke alert. Open
+              one, read the report, then change the details to match your own.
             </p>
           </div>
 
@@ -269,11 +275,7 @@ export default function HomePage() {
             {DEMO_CASES.slice(0, 3).map((c) => (
               <Link key={c.case_id} href={`/assess?demo=${c.case_id}`} className="tool-card">
                 <span className={`badge badge-${c.triage_hint}`}>
-                  {c.triage_hint === "emergency"
-                    ? "Emergency"
-                    : c.triage_hint === "urgent"
-                      ? "Urgent"
-                      : "Routine"}
+                  {TRIAGE_LABEL[c.triage_hint] ?? "Routine"}
                 </span>
                 <h3>{SAMPLE_NAMES[c.case_id] ?? c.short_label}</h3>
                 <p>{c.expected_diagnosis}</p>
@@ -298,7 +300,9 @@ export default function HomePage() {
                     className="flex items-center justify-between gap-3 py-1 text-sm"
                   >
                     <span style={{ color: "var(--text)" }}>{SAMPLE_NAMES[c.case_id] ?? c.short_label}</span>
-                    <span className={`badge badge-${c.triage_hint}`}>{c.triage_hint}</span>
+                    <span className={`badge badge-${c.triage_hint}`}>
+                      {TRIAGE_LABEL[c.triage_hint] ?? "Routine"}
+                    </span>
                   </Link>
                 </li>
               ))}
